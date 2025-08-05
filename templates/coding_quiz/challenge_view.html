@@ -1,0 +1,390 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ challenge.title }} - {{ quiz.title }}{% endblock title %}
+
+{% block extra_css %}
+<!-- CodeMirror CSS -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/theme/monokai.min.css">
+<style>
+    .CodeMirror {
+        height: 400px;
+        font-size: 14px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+    .output-area {
+        background-color: #1e1e1e;
+        color: #d4d4d4;
+        font-family: 'Courier New', monospace;
+        min-height: 150px;
+        padding: 15px;
+        border-radius: 4px;
+        white-space: pre-wrap;
+        overflow-y: auto;
+        max-height: 300px;
+    }
+    .timer-display {
+        font-size: 1.2em;
+        font-weight: bold;
+    }
+    .challenge-nav {
+        position: sticky;
+        top: 20px;
+    }
+    .progress-bar-container {
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock extra_css %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Challenge Navigation Sidebar -->
+        <div class="col-lg-3">
+            <div class="challenge-nav">
+                <!-- Timer -->
+                <div class="card mb-3">
+                    <div class="card-header bg-warning text-dark">
+                        <h6 class="mb-0"><i class="fas fa-clock"></i> Time Remaining</h6>
+                    </div>
+                    <div class="card-body text-center">
+                        <div id="timer" class="timer-display text-danger">00:00</div>
+                    </div>
+                </div>
+
+                <!-- Progress -->
+                <div class="card mb-3">
+                    <div class="card-header">
+                        <h6 class="mb-0"><i class="fas fa-chart-line"></i> Progress</h6>
+                    </div>
+                    <div class="card-body">
+                        <div id="progress-info">
+                            <p class="mb-2">Challenge {{ challenge.question_number }} of {{ all_challenges.count }}</p>
+                            <div class="progress">
+                                <div class="progress-bar" role="progressbar" 
+                                     style="width: {% widthratio challenge.question_number all_challenges.count 100 %}%"></div>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <small>Total Score: <span id="total-score">{{ attempt.total_score }}</span> / {{ attempt.max_possible_score }}</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Challenge List -->
+                <div class="card">
+                    <div class="card-header">
+                        <h6 class="mb-0"><i class="fas fa-list"></i> Challenges</h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush">
+                            {% for ch in all_challenges %}
+                                <a href="{% url 'coding_quiz:challenge_view' quiz.slug ch.question_number %}" 
+                                   class="list-group-item list-group-item-action {% if ch.id == challenge.id %}active{% endif %}">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span>
+                                            <i class="fas fa-code"></i> Q{{ ch.question_number }}
+                                        </span>
+                                        <small>{{ ch.points }}pts</small>
+                                    </div>
+                                    <small class="d-block text-muted">{{ ch.title|truncatechars:30 }}</small>
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Challenge Area -->
+        <div class="col-lg-9">
+            <div class="content-wrapper">
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h3>{{ challenge.title }}</h3>
+                        <nav aria-label="breadcrumb">
+                            <ol class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                                <li class="breadcrumb-item"><a href="{% url 'coding_quiz:quiz_list' %}">Coding Quizzes</a></li>
+                                <li class="breadcrumb-item"><a href="{{ quiz.get_absolute_url }}">{{ quiz.title }}</a></li>
+                                <li class="breadcrumb-item active">Q{{ challenge.question_number }}</li>
+                            </ol>
+                        </nav>
+                    </div>
+                    <div>
+                        <span class="badge bg-primary fs-6">{{ challenge.points }} Points</span>
+                    </div>
+                </div>
+
+                <!-- Challenge Content -->
+                <div class="row">
+                    <div class="col-12">
+                        <!-- Problem Statement -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5><i class="fas fa-question-circle"></i> Problem Statement</h5>
+                            </div>
+                            <div class="card-body">
+                                {{ challenge.question_text|linebreaks }}
+                                
+                                {% if challenge.test_input %}
+                                    <div class="mt-3">
+                                        <h6>Sample Input:</h6>
+                                        <pre class="bg-light p-2 rounded"><code>{{ challenge.test_input }}</code></pre>
+                                    </div>
+                                {% endif %}
+                                
+                                {% if challenge.expected_output %}
+                                    <div class="mt-3">
+                                        <h6>Expected Output:</h6>
+                                        <pre class="bg-light p-2 rounded"><code>{{ challenge.expected_output }}</code></pre>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Code Editor -->
+                        <div class="card mb-4">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5><i class="fas fa-code"></i> Code Editor ({{ quiz.get_subject_display }})</h5>
+                                <div>
+                                    <button id="run-btn" class="btn btn-success btn-sm">
+                                        <i class="fas fa-play"></i> Run Code
+                                    </button>
+                                    <button id="submit-btn" class="btn btn-primary btn-sm ms-2">
+                                        <i class="fas fa-check"></i> Submit Solution
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <textarea id="code-editor" name="code">{% if submission %}{{ submission.user_code }}{% else %}{{ starter_code }}{% endif %}</textarea>
+                            </div>
+                        </div>
+
+                        <!-- Output Area -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h6><i class="fas fa-terminal"></i> Output</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <div id="output" class="output-area">
+                                    {% if submission %}
+                                        {% if submission.output %}
+Output:
+{{ submission.output }}
+                                        {% endif %}
+                                        {% if submission.error_message %}
+Error:
+{{ submission.error_message }}
+                                        {% endif %}
+                                        {% if submission.is_correct %}
+✅ Correct! Score: {{ submission.score }}/{{ challenge.points }}
+                                        {% else %}
+❌ Incorrect. Please try again.
+                                        {% endif %}
+                                    {% else %}
+Click "Run Code" to test your solution or "Submit Solution" when ready.
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Navigation -->
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                {% for ch in all_challenges %}
+                                    {% if ch.question_number < challenge.question_number %}
+                                        {% if forloop.last %}
+                                            <a href="{% url 'coding_quiz:challenge_view' quiz.slug ch.question_number %}" 
+                                               class="btn btn-outline-secondary">
+                                                <i class="fas fa-arrow-left"></i> Previous
+                                            </a>
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                            
+                            <div>
+                                {% for ch in all_challenges %}
+                                    {% if ch.question_number > challenge.question_number %}
+                                        <a href="{% url 'coding_quiz:challenge_view' quiz.slug ch.question_number %}" 
+                                           class="btn btn-outline-primary">
+                                            Next <i class="fas fa-arrow-right"></i>
+                                        </a>
+                                        {% break %}
+                                    {% endif %}
+                                {% empty %}
+                                    <a href="{% url 'coding_quiz:submit_quiz' quiz.slug %}" 
+                                       class="btn btn-success">
+                                        <i class="fas fa-flag-checkered"></i> Finish Quiz
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}
+
+{% block extra_js %}
+<!-- CodeMirror JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/mode/sql/sql.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/addon/edit/matchbrackets.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize CodeMirror
+    const codeEditor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
+        lineNumbers: true,
+        mode: '{{ quiz.subject }}',
+        theme: 'monokai',
+        autoCloseBrackets: true,
+        matchBrackets: true,
+        indentUnit: 4,
+        tabSize: 4,
+        indentWithTabs: false,
+    });
+
+    // Timer
+    let timeRemaining = {{ time_remaining }};
+    const timerElement = document.getElementById('timer');
+    
+    function updateTimer() {
+        if (timeRemaining <= 0) {
+            timerElement.textContent = 'TIME UP!';
+            timerElement.classList.add('text-danger');
+            // Auto-submit quiz
+            window.location.href = "{% url 'coding_quiz:submit_quiz' quiz.slug %}";
+            return;
+        }
+        
+        const minutes = Math.floor(timeRemaining / 60);
+        const seconds = timeRemaining % 60;
+        timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        
+        if (timeRemaining <= 300) { // Last 5 minutes
+            timerElement.classList.add('text-danger');
+        }
+        
+        timeRemaining--;
+    }
+    
+    updateTimer();
+    const timerInterval = setInterval(updateTimer, 1000);
+
+    // Run Code
+    document.getElementById('run-btn').addEventListener('click', function() {
+        const code = codeEditor.getValue();
+        const outputDiv = document.getElementById('output');
+        
+        outputDiv.textContent = 'Running code...';
+        this.disabled = true;
+        
+        fetch("{% url 'coding_quiz:run_code' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}',
+            },
+            body: JSON.stringify({
+                code: code,
+                challenge_id: '{{ challenge.id }}'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            let output = '';
+            if (data.output) {
+                output += 'Output:\n' + data.output + '\n';
+            }
+            if (data.error) {
+                output += 'Error:\n' + data.error + '\n';
+            }
+            if (data.execution_time) {
+                output += `\nExecution time: ${data.execution_time.toFixed(3)}s`;
+            }
+            outputDiv.textContent = output || 'No output';
+        })
+        .catch(error => {
+            outputDiv.textContent = 'Error running code: ' + error;
+        })
+        .finally(() => {
+            this.disabled = false;
+        });
+    });
+
+    // Submit Solution
+    document.getElementById('submit-btn').addEventListener('click', function() {
+        if (!confirm('Are you sure you want to submit this solution?')) {
+            return;
+        }
+        
+        const code = codeEditor.getValue();
+        const outputDiv = document.getElementById('output');
+        
+        outputDiv.textContent = 'Submitting solution...';
+        this.disabled = true;
+        
+        fetch("{% url 'coding_quiz:submit_solution' %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}',
+            },
+            body: JSON.stringify({
+                code: code,
+                challenge_id: '{{ challenge.id }}'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            let output = '';
+            if (data.output) {
+                output += 'Output:\n' + data.output + '\n';
+            }
+            if (data.feedback) {
+                output += '\nFeedback:\n' + data.feedback + '\n';
+            }
+            if (data.is_correct) {
+                output += `\n✅ Correct! Score: ${data.score}/{{ challenge.points }}`;
+            } else {
+                output += '\n❌ Incorrect. Please try again.';
+            }
+            
+            outputDiv.textContent = output;
+            
+            // Update total score
+            document.getElementById('total-score').textContent = data.total_score || '{{ attempt.total_score }}';
+        })
+        .catch(error => {
+            outputDiv.textContent = 'Error submitting solution: ' + error;
+        })
+        .finally(() => {
+            this.disabled = false;
+        });
+    });
+
+    // Auto-save code every 30 seconds
+    setInterval(function() {
+        const code = codeEditor.getValue();
+        localStorage.setItem('coding_quiz_{{ challenge.id }}', code);
+    }, 30000);
+
+    // Load saved code
+    const savedCode = localStorage.getItem('coding_quiz_{{ challenge.id }}');
+    if (savedCode && !codeEditor.getValue().trim()) {
+        codeEditor.setValue(savedCode);
+    }
+});
+</script>
+{% endblock extra_js %}

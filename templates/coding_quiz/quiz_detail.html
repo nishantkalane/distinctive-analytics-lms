@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ quiz.title }} - Coding Quiz{% endblock title %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3">
+            {% include "sidebar.html" %}
+        </div>
+        
+        <!-- Main content -->
+        <div class="col-md-9">
+            <div class="content-wrapper">
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="fas fa-laptop-code"></i> {{ quiz.title }}</h2>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                            <li class="breadcrumb-item"><a href="{% url 'coding_quiz:quiz_list' %}">Coding Quizzes</a></li>
+                            <li class="breadcrumb-item active">{{ quiz.title }}</li>
+                        </ol>
+                    </nav>
+                </div>
+
+                <!-- Quiz Info Card -->
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <h4 class="mb-0">{{ quiz.title }}</h4>
+                                <small>
+                                    <span class="badge bg-light text-dark me-2">{{ quiz.get_subject_display }}</span>
+                                    <span class="badge bg-warning text-dark me-2">{{ quiz.get_difficulty_display }}</span>
+                                    <span class="badge bg-info text-dark">{{ quiz.time_limit }} minutes</span>
+                                </small>
+                            </div>
+                            {% if attempt %}
+                                <div class="col-auto">
+                                    {% if attempt.status == 'completed' %}
+                                        <span class="badge bg-success fs-6">
+                                            <i class="fas fa-check"></i> Completed: {{ attempt.percentage|floatformat:1 }}%
+                                        </span>
+                                    {% elif attempt.status == 'in_progress' %}
+                                        <span class="badge bg-warning fs-6">
+                                            <i class="fas fa-clock"></i> In Progress
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-danger fs-6">
+                                            <i class="fas fa-times"></i> {{ attempt.status|title }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        {% if quiz.description %}
+                            <p class="card-text">{{ quiz.description|linebreaks }}</p>
+                        {% endif %}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-info-circle text-primary"></i> Quiz Details</h6>
+                                <ul class="list-unstyled">
+                                    <li><strong>Subject:</strong> {{ quiz.get_subject_display }}</li>
+                                    <li><strong>Difficulty:</strong> {{ quiz.get_difficulty_display }}</li>
+                                    <li><strong>Time Limit:</strong> {{ quiz.time_limit }} minutes</li>
+                                    <li><strong>Total Challenges:</strong> {{ challenge_count }}</li>
+                                    <li><strong>Created by:</strong> {{ quiz.created_by.get_full_name|default:quiz.created_by.username }}</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <h6><i class="fas fa-list-ol text-primary"></i> Challenges Overview</h6>
+                                <div class="challenge-list">
+                                    {% for challenge in challenges %}
+                                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
+                                            <span>
+                                                <strong>Q{{ challenge.question_number }}:</strong> {{ challenge.title }}
+                                            </span>
+                                            <small class="text-muted">{{ challenge.points }} pts</small>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-footer">
+                        {% if not attempt or attempt.status == 'expired' %}
+                            <a href="{% url 'coding_quiz:start_quiz' quiz.slug %}" class="btn btn-primary btn-lg">
+                                <i class="fas fa-play"></i> Start Quiz
+                            </a>
+                        {% elif attempt.status == 'in_progress' %}
+                            <a href="{% url 'coding_quiz:start_quiz' quiz.slug %}" class="btn btn-warning btn-lg">
+                                <i class="fas fa-arrow-right"></i> Continue Quiz
+                            </a>
+                        {% elif attempt.status == 'completed' %}
+                            <a href="{% url 'coding_quiz:quiz_results' quiz.slug %}" class="btn btn-success btn-lg">
+                                <i class="fas fa-chart-bar"></i> View Results
+                            </a>
+                            <a href="{% url 'coding_quiz:start_quiz' quiz.slug %}" class="btn btn-outline-primary btn-lg ms-2">
+                                <i class="fas fa-redo"></i> Retake Quiz
+                            </a>
+                        {% endif %}
+                        
+                        <a href="{% url 'coding_quiz:quiz_list' %}" class="btn btn-outline-secondary btn-lg ms-2">
+                            <i class="fas fa-arrow-left"></i> Back to Quizzes
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Instructions Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-book text-primary"></i> Instructions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Before You Start:</h6>
+                                <ul>
+                                    <li>Make sure you have a stable internet connection</li>
+                                    <li>You have {{ quiz.time_limit }} minutes to complete all challenges</li>
+                                    <li>You can test your code before submitting</li>
+                                    <li>Each challenge has a specific point value</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>During the Quiz:</h6>
+                                <ul>
+                                    <li>Read each challenge carefully</li>
+                                    <li>Use the "Run Code" button to test your solution</li>
+                                    <li>Click "Submit" when you're confident in your answer</li>
+                                    <li>You can navigate between challenges freely</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        {% if quiz.subject == 'python' %}
+                            <div class="alert alert-info mt-3">
+                                <h6><i class="fas fa-python"></i> Python Specific Notes:</h6>
+                                <ul class="mb-0">
+                                    <li>Use <code>print()</code> to display output</li>
+                                    <li>Standard Python libraries are available</li>
+                                    <li>File operations and system commands are restricted</li>
+                                </ul>
+                            </div>
+                        {% elif quiz.subject == 'sql' %}
+                            <div class="alert alert-info mt-3">
+                                <h6><i class="fas fa-database"></i> SQL Specific Notes:</h6>
+                                <ul class="mb-0">
+                                    <li>Use standard SQL syntax</li>
+                                    <li>Sample data will be provided for each challenge</li>
+                                    <li>Only SELECT statements are allowed for safety</li>
+                                </ul>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}

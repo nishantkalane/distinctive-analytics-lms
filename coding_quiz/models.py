@@ -1,0 +1,160 @@
+from django.db import models
+from django.contrib.auth import get_user_model
+from django.utils.text import slugify
+from django.urls import reverse
+import uuid
+
+User = get_user_model()
+
+class CodingQuiz(models.Model):
+    SUBJECT_CHOICES = [
+        ('python', 'Python'),
+        ('sql', 'SQL'),
+        ('javascript', 'JavaScript'),
+    ]
+    
+    DIFFICULTY_CHOICES = [
+        ('easy', 'Easy'),
+        ('medium', 'Medium'),
+        ('hard', 'Hard'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    title = models.CharField(max_length=200)
+    slug = models.SlugField(unique=True, blank=True)
+    description = models.TextField(blank=True)
+    subject = models.CharField(max_length=20, choices=SUBJECT_CHOICES, default='python')
+    difficulty = models.CharField(max_length=10, choices=DIFFICULTY_CHOICES, default='easy')
+    time_limit = models.PositiveIntegerField(default=60, help_text="Time limit in minutes")
+    is_active = models.BooleanField(default=True)
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='created_quizzes')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name = "Coding Quiz"
+        verbose_name_plural = "Coding Quizzes"
+        ordering = ['-created_at']
+    
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.title)
+        super().save(*args, **kwargs)
+    
+    def __str__(self):
+        return f"{self.title} ({self.subject.upper()})"
+    
+    def get_absolute_url(self):
+        return reverse('coding_quiz:quiz_detail', kwargs={'slug': self.slug})
+    
+    def get_challenges_count(self):
+        return self.challenges.count()
+
+
+class CodingChallenge(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    quiz = models.ForeignKey(CodingQuiz, on_delete=models.CASCADE, related_name='challenges')
+    question_number = models.PositiveIntegerField()
+    title = models.CharField(max_length=200)
+    question_text = models.TextField()
+    starter_code = models.TextField(blank=True, help_text="Initial code template for students")
+    expected_output = models.TextField(help_text="Expected output for the test case")
+    test_input = models.TextField(blank=True, help_text="Input data for testing")
+    test_cases = models.JSONField(default=list, help_text="Additional test cases")
+    points = models.PositiveIntegerField(default=10)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        verbose_name = "Coding Challenge"
+        verbose_name_plural = "Coding Challenges"
+        ordering = ['quiz', 'question_number']
+        unique_together = ['quiz', 'question_number']
+    
+    def __str__(self):
+        return f"{self.quiz.title} - Q{self.question_number}: {self.title}"
+
+
+class CodingSubmission(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='coding_submissions')
+    challenge = models.ForeignKey(CodingChallenge, on_delete=models.CASCADE, related_name='submissions')
+    user_code = models.TextField()
+    output = models.TextField(blank=True)
+    error_message = models.TextField(blank=True)
+    is_correct = models.BooleanField(default=False)
+    execution_time = models.FloatField(null=True, blank=True, help_text="Execution time in seconds")
+    score = models.PositiveIntegerField(default=0)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        verbose_name = "Coding Submission"
+        verbose_name_plural = "Coding Submissions"
+        ordering = ['-submitted_at']
+        unique_together = ['user', 'challenge']
+    
+    def __str__(self):
+        return f"{self.user.username} - {self.challenge.title} - {'✓' if self.is_correct else '✗'}"
+
+
+class CodingQuizAttempt(models.Model):
+    STATUS_CHOICES = [
+        ('in_progress', 'In Progress'),
+        ('completed', 'Completed'),
+        ('expired', 'Expired'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='quiz_attempts')
+    quiz = models.ForeignKey(CodingQuiz, on_delete=models.CASCADE, related_name='attempts')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='in_progress')
+    start_time = models.DateTimeField(auto_now_add=True)
+    end_time = models.DateTimeField(null=True, blank=True)
+    total_score = models.PositiveIntegerField(default=0)
+    max_possible_score = models.PositiveIntegerField(default=0)
+    percentage = models.FloatField(default=0.0)
+    
+    class Meta:
+        verbose_name = "Quiz Attempt"
+        verbose_name_plural = "Quiz Attempts"
+        ordering = ['-start_time']
+        unique_together = ['user', 'quiz']
+    
+    def __str__(self):
+        return f"{self.user.username} - {self.quiz.title} - {self.percentage:.1f}%"
+    
+    def calculate_score(self):
+        submissions = CodingSubmission.objects.filter(
+            user=self.user,
+            challenge__quiz=self.quiz
+        )
+        self.total_score = sum(submission.score for submission in submissions)
+        self.max_possible_score = sum(challenge.points for challenge in self.quiz.challenges.all())
+        if self.max_possible_score > 0:
+            self.percentage = (self.total_score / self.max_possible_score) * 100
+        self.save()
+
+
+class CodingQuizReport(models.Model):
+    RECIPIENT_CHOICES = [
+        ('student', 'Student'),
+        ('parent', 'Parent'),
+        ('hod', 'Head of Department'),
+        ('teacher', 'Teacher'),
+    ]
+    
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    attempt = models.ForeignKey(CodingQuizAttempt, on_delete=models.CASCADE, related_name='reports')
+    recipient_type = models.CharField(max_length=20, choices=RECIPIENT_CHOICES)
+    recipient_email = models.EmailField()
+    pdf_path = models.FileField(upload_to='coding_quiz_reports/', blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    is_sent = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        verbose_name = "Quiz Report"
+        verbose_name_plural = "Quiz Reports"
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"Report for {self.attempt.user.username} - {self.attempt.quiz.title} - {self.recipient_type}"

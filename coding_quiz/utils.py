@@ -1,0 +1,217 @@
+import sys
+import io
+import time
+import traceback
+from contextlib import contextmanager
+from typing import Dict, Any, Tuple
+import threading
+
+
+class TimeoutException(Exception):
+    pass
+
+
+@contextmanager
+def timeout_handler(seconds):
+    """Context manager for handling code execution timeout (Windows compatible)"""
+    def timeout_function():
+        raise TimeoutException("Code execution timed out")
+    
+    # Use threading.Timer instead of signal for Windows compatibility
+    timer = threading.Timer(seconds, timeout_function)
+    timer.start()
+    
+    try:
+        yield
+    finally:
+        timer.cancel()
+
+
+class SafeCodeExecutor:
+    """Safe Python code execution with restrictions"""
+    
+    # Restricted builtins for security
+    ALLOWED_BUILTINS = {
+        'abs', 'all', 'any', 'bin', 'bool', 'chr', 'dict', 'divmod',
+        'enumerate', 'filter', 'float', 'format', 'hex', 'int', 'len',
+        'list', 'map', 'max', 'min', 'oct', 'ord', 'pow', 'print',
+        'range', 'reversed', 'round', 'sorted', 'str', 'sum', 'tuple',
+        'type', 'zip', 'Exception', 'ValueError', 'TypeError', 'IndexError',
+        'KeyError', 'AttributeError'
+    }
+    
+    # Forbidden imports and keywords
+    FORBIDDEN_IMPORTS = {
+        'os', 'sys', 'subprocess', 'socket', 'urllib', 'requests',
+        'pickle', 'eval', 'exec', 'compile', 'open', 'file', '__import__'
+    }
+    
+    def __init__(self, timeout=5):
+        self.timeout = timeout
+    
+    def execute_python_code(self, code: str, test_input: str = "") -> Dict[str, Any]:
+        """
+        Execute Python code safely with restrictions
+        
+        Args:
+            code: Python code to execute
+            test_input: Input data for the code
+            
+        Returns:
+            Dict with execution results
+        """
+        result = {
+            'output': '',
+            'error': '',
+            'execution_time': 0,
+            'success': False
+        }
+        
+        start_time = time.time()
+        
+        # Store original stdout and stdin
+        old_stdout = sys.stdout
+        old_stdin = sys.stdin
+        
+        try:
+            # Check for forbidden keywords
+            if self._contains_forbidden_code(code):
+                result['error'] = "Code contains forbidden operations"
+                return result
+            
+            # Capture stdout
+            sys.stdout = captured_output = io.StringIO()
+            
+            # Set up input if provided
+            if test_input:
+                sys.stdin = io.StringIO(test_input)
+            
+            # Create restricted environment
+            safe_builtins = {name: __builtins__[name] for name in self.ALLOWED_BUILTINS 
+                           if name in __builtins__}
+            
+            # Safe globals and locals
+            safe_globals = {
+                '__builtins__': safe_builtins,
+                '__name__': '__main__'
+            }
+            safe_locals = {}
+            
+            # Execute code with timeout
+            try:
+                with timeout_handler(self.timeout):
+                    exec(code, safe_globals, safe_locals)
+                result['success'] = True
+            except TimeoutException:
+                result['error'] = f"Code execution timed out after {self.timeout} seconds"
+            except Exception as e:
+                result['error'] = f"{type(e).__name__}: {str(e)}"
+                result['error_traceback'] = traceback.format_exc()
+            
+            # Get output
+            result['output'] = captured_output.getvalue()
+            
+        except Exception as e:
+            result['error'] = f"Execution error: {str(e)}"
+        
+        finally:
+            # Restore stdout and stdin
+            sys.stdout = old_stdout
+            sys.stdin = old_stdin
+            result['execution_time'] = time.time() - start_time
+        
+        return result
+    
+    def _contains_forbidden_code(self, code: str) -> bool:
+        """Check if code contains forbidden operations"""
+        code_lower = code.lower()
+        
+        # Check for forbidden imports
+        for forbidden in self.FORBIDDEN_IMPORTS:
+            if forbidden in code_lower:
+                return True
+        
+        # Check for dangerous keywords
+        dangerous_keywords = ['import os', 'import sys', '__import__', 'eval(', 'exec(']
+        for keyword in dangerous_keywords:
+            if keyword in code_lower:
+                return True
+        
+        return False
+    
+    def execute_sql_code(self, code: str) -> Dict[str, Any]:
+        """
+        Execute SQL code (basic validation - would need actual DB connection)
+        This is a placeholder for SQL execution
+        """
+        result = {
+            'output': 'SQL execution not implemented yet',
+            'error': '',
+            'execution_time': 0,
+            'success': False
+        }
+        
+        # TODO: Implement SQL execution with SQLite
+        # For now, just validate basic SQL syntax
+        if 'drop' in code.lower() or 'delete' in code.lower():
+            result['error'] = "Destructive SQL operations not allowed"
+        else:
+            result['output'] = "SQL validation passed (execution pending)"
+            result['success'] = True
+        
+        return result
+
+
+def check_output_match(expected_output: str, actual_output: str, strict: bool = False) -> Tuple[bool, str]:
+    """
+    Check if actual output matches expected output
+    
+    Args:
+        expected_output: Expected output string
+        actual_output: Actual output from code execution
+        strict: Whether to do strict comparison (exact match) or flexible
+        
+    Returns:
+        Tuple of (is_match, feedback_message)
+    """
+    if not expected_output and not actual_output:
+        return True, "Both outputs are empty - Match!"
+    
+    expected_clean = expected_output.strip()
+    actual_clean = actual_output.strip()
+    
+    if strict:
+        is_match = expected_clean == actual_clean
+        if is_match:
+            return True, "Exact match!"
+        else:
+            return False, f"Expected: '{expected_clean}', Got: '{actual_clean}'"
+    else:
+        # Flexible matching - remove extra whitespace, case insensitive for some cases
+        expected_lines = [line.strip() for line in expected_clean.split('\n') if line.strip()]
+        actual_lines = [line.strip() for line in actual_clean.split('\n') if line.strip()]
+        
+        if expected_lines == actual_lines:
+            return True, "Output matches!"
+        else:
+            return False, f"Expected {len(expected_lines)} line(s), got {len(actual_lines)} line(s)"
+
+
+# Example usage and test
+if __name__ == "__main__":
+    executor = SafeCodeExecutor(timeout=3)
+    
+    # Test safe code
+    test_code = """
+print("Hello, World!")
+for i in range(3):
+    print(f"Number: {i}")
+"""
+    
+    result = executor.execute_python_code(test_code)
+    print("Safe code result:", result)
+    
+    # Test unsafe code
+    unsafe_code = "import os; os.system('ls')"
+    result = executor.execute_python_code(unsafe_code)
+    print("Unsafe code result:", result)
