@@ -19,7 +19,7 @@
                     <h2><i class="fas fa-chart-bar"></i> Quiz Results</h2>
                     <nav aria-label="breadcrumb">
                         <ol class="breadcrumb">
-                            <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                            <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
                             <li class="breadcrumb-item"><a href="{% url 'coding_quiz:quiz_list' %}">Coding Quizzes</a></li>
                             <li class="breadcrumb-item"><a href="{{ quiz.get_absolute_url }}">{{ quiz.title }}</a></li>
                             <li class="breadcrumb-item active">Results</li>
@@ -76,7 +76,7 @@
                         <div class="progress mt-3" style="height: 20px;">
                             <div class="progress-bar {% if attempt.percentage >= 70 %}bg-success{% elif attempt.percentage >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
                                  role="progressbar" 
-                                 style="width: {% widthratio attempt.percentage 100 100 %}%"
+                                 style="width: {{ attempt.percentage }}%"
                                  aria-valuenow="{{ attempt.percentage }}" 
                                  aria-valuemin="0" 
                                  aria-valuemax="100">

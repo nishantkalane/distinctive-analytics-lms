@@ -16,6 +16,7 @@ from .views import (
     dashboard_view,
 )
 
+app_name = 'core'
 
 urlpatterns = [
     # Accounts url

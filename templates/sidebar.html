@@ -9,7 +9,7 @@
 					<i class="fas fa-times"></i>
 				</div>
 			</div>
-			<a href="/">
+			<a href="{% url 'core:home' %}">
 				<img src="{% static 'img/brand.svg' %}" width="210px" alt="SkyLearn">
 			</a>
 			<p class="mt-2 small">
@@ -18,11 +18,11 @@
 				</mark>
 			</p>
 		</div>
-		{% url 'home' as hom %} {% url 'dashboard' as dash %} {% url 'profile' as prof %}
+		{% url 'core:home' as hom %} {% url 'core:dashboard' as dash %} {% url 'profile' as prof %}
 		{% url 'lecturer_list' as lec %}
 		{% url 'student_list' as stu %} {% url 'course_allocation_view' as cav %}
-		{% url 'programs' as pro %} {% url 'session_list' as sess %} {% url 'semester_list' as sem %}
-		{% url 'add_score' as ascore %} {% url 'grade_results' as vr %}{% url 'ass_results' as ar %}
+		{% url 'programs' as pro %} {% url 'core:session_list' as sess %} {% url 'core:semester_list' as sem %}
+		{% url 'add_score' as ascore %} {% url 'grade_results' as vr %} {% url 'ass_results' as ar %}
 		{% url 'course_registration' as cr %} {% url 'edit_profile' as ep %} {% url 'change_password' as cp %}
 		{% url 'quiz_progress' as qpr %} {% url 'quiz_marking' as qce %} {% url 'user_course_list' as ucl %}
 		{% url 'admin_panel' as admin_p %}
@@ -32,11 +32,11 @@
 		<ul>
 			{% if request.user.is_superuser %}
 			<li class="{% if request.path == dash %}active{% endif %}">
-				<a href="{% url 'dashboard' %}"><i class="fas fa-tachometer-alt"></i>{% trans 'Dashboard' %}</a>
+				<a href="{% url 'core:dashboard' %}"><i class="fas fa-tachometer-alt"></i>{% trans 'Dashboard' %}</a>
 			</li>
 			{% endif %}
 			<li class="{% if request.path == hom %}active{% endif %}">
-				<a href="{% url 'home' %}"><i class="fas fa-home"></i>{% trans 'Home' %}</a>
+				<a href="{% url 'core:home' %}"><i class="fas fa-home"></i>{% trans 'Home' %}</a>
 			</li>
 			<li class="{% if request.path == prof %}active{% endif %}">
 				<a href="{% url 'profile' %}"><i class="fas fa-user"></i>{% trans 'Profile' %}</a>
@@ -86,10 +86,10 @@
 				<a href="{% url 'course_allocation_view' %}"><i class="fas fa-tasks"></i>{% trans 'Course Allocation' %}</a>
 			</li>
 			<li class="{% if request.path == sess %}active{% endif %}">
-				<a href="{% url 'session_list' %}"><i class="fas fa-calendar-week"></i>{% trans 'Manage Session' %}</a>
+				<a href="{% url 'core:session_list' %}"><i class="fas fa-calendar-week"></i>{% trans 'Manage Session' %}</a>
 			</li>
 			<li class="{% if request.path == sem %}active{% endif %}">
-				<a href="{% url 'semester_list' %}"><i class="fas fa-calendar-alt"></i>{% trans 'Manage Semester' %}</a>
+				<a href="{% url 'core:semester_list' %}"><i class="fas fa-calendar-alt"></i>{% trans 'Manage Semester' %}</a>
 			</li>
 			{% endif %}
 

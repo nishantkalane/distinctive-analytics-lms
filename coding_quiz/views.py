@@ -154,6 +154,15 @@ def challenge_view(request, quiz_slug, challenge_number):
     # Get all challenges for navigation
     all_challenges = quiz.challenges.all().order_by('question_number')
     
+    # Find next and previous challenges
+    next_challenge = None
+    previous_challenge = None
+    for ch in all_challenges:
+        if ch.question_number > challenge.question_number and not next_challenge:
+            next_challenge = ch
+        elif ch.question_number < challenge.question_number:
+            previous_challenge = ch  # Will keep updating to get the last one before current
+    
     # Calculate time remaining
     time_remaining = (attempt.start_time + timedelta(minutes=quiz.time_limit) - timezone.now()).total_seconds()
     time_remaining = max(0, time_remaining)  # Don't go negative
@@ -164,6 +173,8 @@ def challenge_view(request, quiz_slug, challenge_number):
         'submission': submission,
         'attempt': attempt,
         'all_challenges': all_challenges,
+        'next_challenge': next_challenge,
+        'previous_challenge': previous_challenge,
         'time_remaining': int(time_remaining),
         'starter_code': challenge.starter_code or f"# {challenge.title}\n# Write your solution here\n\n",
     }

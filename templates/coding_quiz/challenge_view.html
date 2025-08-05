@@ -108,7 +108,7 @@
                         <h3>{{ challenge.title }}</h3>
                         <nav aria-label="breadcrumb">
                             <ol class="breadcrumb">
-                                <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+                                <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
                                 <li class="breadcrumb-item"><a href="{% url 'coding_quiz:quiz_list' %}">Coding Quizzes</a></li>
                                 <li class="breadcrumb-item"><a href="{{ quiz.get_absolute_url }}">{{ quiz.title }}</a></li>
                                 <li class="breadcrumb-item active">Q{{ challenge.question_number }}</li>
@@ -196,33 +196,26 @@ Click "Run Code" to test your solution or "Submit Solution" when ready.
                         <!-- Navigation -->
                         <div class="d-flex justify-content-between">
                             <div>
-                                {% for ch in all_challenges %}
-                                    {% if ch.question_number < challenge.question_number %}
-                                        {% if forloop.last %}
-                                            <a href="{% url 'coding_quiz:challenge_view' quiz.slug ch.question_number %}" 
-                                               class="btn btn-outline-secondary">
-                                                <i class="fas fa-arrow-left"></i> Previous
-                                            </a>
-                                        {% endif %}
-                                    {% endif %}
-                                {% endfor %}
+                                {% if previous_challenge %}
+                                    <a href="{% url 'coding_quiz:challenge_view' quiz.slug previous_challenge.question_number %}" 
+                                       class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left"></i> Previous
+                                    </a>
+                                {% endif %}
                             </div>
                             
                             <div>
-                                {% for ch in all_challenges %}
-                                    {% if ch.question_number > challenge.question_number %}
-                                        <a href="{% url 'coding_quiz:challenge_view' quiz.slug ch.question_number %}" 
-                                           class="btn btn-outline-primary">
-                                            Next <i class="fas fa-arrow-right"></i>
-                                        </a>
-                                        {% break %}
-                                    {% endif %}
-                                {% empty %}
+                                {% if next_challenge %}
+                                    <a href="{% url 'coding_quiz:challenge_view' quiz.slug next_challenge.question_number %}" 
+                                       class="btn btn-outline-primary">
+                                        Next <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                {% else %}
                                     <a href="{% url 'coding_quiz:submit_quiz' quiz.slug %}" 
                                        class="btn btn-success">
                                         <i class="fas fa-flag-checkered"></i> Finish Quiz
                                     </a>
-                                {% endfor %}
+                                {% endif %}
                             </div>
                         </div>
                     </div>
@@ -256,7 +249,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Timer
-    let timeRemaining = {{ time_remaining }};
+    let timeRemaining = {{ time_remaining|default:0 }};
     const timerElement = document.getElementById('timer');
     
     function updateTimer() {
