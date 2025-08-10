@@ -7,12 +7,12 @@
 
 <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
     <ol class="breadcrumb">
-      <li class="breadcrumb-item"><a href="/">{% trans 'Home' %}</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'core:home' %}">{% trans 'Home' %}</a></li>
       <li class="breadcrumb-item active" aria-current="page">{% trans 'Students' %}</li>
     </ol>
 </nav>
 
-<!-- <div id="input-nav"><a href="{% url 'home' %}" class="primary1">Home</a> Students</div> -->
+<!-- <div id="input-nav"><a href="{% url 'core:home' %}" class="primary1">Home</a> Students</div> -->
 
 {% if request.user.is_superuser %}
 <div class="manage-wrap">
