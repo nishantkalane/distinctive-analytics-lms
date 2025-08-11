@@ -2,6 +2,9 @@ import sys
 import io
 import time
 import traceback
+import sqlite3
+import tempfile
+import os
 from contextlib import contextmanager
 from typing import Dict, Any, Tuple
 import threading
@@ -141,24 +144,137 @@ class SafeCodeExecutor:
     
     def execute_sql_code(self, code: str) -> Dict[str, Any]:
         """
-        Execute SQL code (basic validation - would need actual DB connection)
-        This is a placeholder for SQL execution
+        Execute SQL code using SQLite in-memory database
         """
+        start_time = time.time()
         result = {
-            'output': 'SQL execution not implemented yet',
+            'output': '',
             'error': '',
             'execution_time': 0,
             'success': False
         }
         
-        # TODO: Implement SQL execution with SQLite
-        # For now, just validate basic SQL syntax
-        if 'drop' in code.lower() or 'delete' in code.lower():
-            result['error'] = "Destructive SQL operations not allowed"
-        else:
-            result['output'] = "SQL validation passed (execution pending)"
-            result['success'] = True
+        try:
+            with timeout_handler(self.timeout):
+                # Check for dangerous operations
+                dangerous_keywords = ['drop database', 'drop schema', 'truncate']
+                code_lower = code.lower()
+                
+                for keyword in dangerous_keywords:
+                    if keyword in code_lower:
+                        result['error'] = f"Operation '{keyword}' not allowed for security reasons"
+                        return result
+                
+                # Create temporary SQLite database
+                with tempfile.NamedTemporaryFile(suffix='.db', delete=False) as temp_db:
+                    temp_db_path = temp_db.name
+                
+                try:
+                    # Connect to SQLite database
+                    conn = sqlite3.connect(temp_db_path)
+                    cursor = conn.cursor()
+                    
+                    # Split SQL statements and execute them
+                    statements = [stmt.strip() for stmt in code.split(';') if stmt.strip()]
+                    outputs = []
+                    
+                    for statement in statements:
+                        if not statement:
+                            continue
+                            
+                        statement_lower = statement.lower().strip()
+                        
+                        # Handle different types of SQL statements
+                        if statement_lower.startswith('create database'):
+                            # SQLite doesn't support CREATE DATABASE, just acknowledge it
+                            outputs.append(f"Database creation acknowledged (SQLite doesn't require explicit database creation)")
+                            
+                        elif statement_lower.startswith('use '):
+                            # SQLite doesn't support USE database, just acknowledge it
+                            db_name = statement.split()[-1].replace(';', '')
+                            outputs.append(f"Switched to database: {db_name} (SQLite uses single file)")
+                            
+                        elif (statement_lower.startswith('select') or 
+                              statement_lower.startswith('show') or
+                              statement_lower.startswith('describe') or
+                              statement_lower.startswith('desc')):
+                            # Execute SELECT and similar queries
+                            try:
+                                cursor.execute(statement)
+                                rows = cursor.fetchall()
+                                
+                                if rows:
+                                    # Get column names
+                                    columns = [description[0] for description in cursor.description]
+                                    
+                                    # Format output as table
+                                    output_lines = []
+                                    output_lines.append(' | '.join(columns))
+                                    output_lines.append('-' * len(output_lines[0]))
+                                    
+                                    for row in rows:
+                                        output_lines.append(' | '.join(str(cell) for cell in row))
+                                    
+                                    outputs.append('\n'.join(output_lines))
+                                else:
+                                    outputs.append("Empty result set")
+                                    
+                            except sqlite3.Error as e:
+                                outputs.append(f"Query error: {str(e)}")
+                                
+                        else:
+                            # Execute other statements (CREATE TABLE, INSERT, UPDATE, DELETE, etc.)
+                            try:
+                                cursor.execute(statement)
+                                
+                                # Provide appropriate feedback based on statement type
+                                if statement_lower.startswith('insert'):
+                                    outputs.append(f"Inserted {cursor.rowcount} row(s)")
+                                elif statement_lower.startswith('update'):
+                                    outputs.append(f"Updated {cursor.rowcount} row(s)")
+                                elif statement_lower.startswith('delete'):
+                                    outputs.append(f"Deleted {cursor.rowcount} row(s)")
+                                elif statement_lower.startswith('create table'):
+                                    outputs.append("Table created successfully")
+                                elif statement_lower.startswith('drop table'):
+                                    outputs.append("Table dropped successfully")
+                                elif statement_lower.startswith('alter table'):
+                                    outputs.append("Table altered successfully")
+                                elif statement_lower.startswith('create index'):
+                                    outputs.append("Index created successfully")
+                                else:
+                                    outputs.append("Query executed successfully")
+                                        
+                            except sqlite3.Error as e:
+                                outputs.append(f"Error: {str(e)}")
+                    
+                    # Commit changes
+                    conn.commit()
+                    
+                    # Join all outputs
+                    if outputs:
+                        result['output'] = '\n'.join(outputs)
+                    else:
+                        result['output'] = "No output"
+                        
+                    result['success'] = True
+                    
+                except sqlite3.Error as e:
+                    result['error'] = f"Database error: {str(e)}"
+                    
+                finally:
+                    # Clean up
+                    if 'conn' in locals():
+                        conn.close()
+                    if os.path.exists(temp_db_path):
+                        os.unlink(temp_db_path)
+                        
+        except TimeoutException:
+            result['error'] = f"SQL execution timed out after {self.timeout} seconds"
+        except Exception as e:
+            result['error'] = f"Execution error: {str(e)}"
         
+        result['execution_time'] = time.time() - start_time
         return result
 
 

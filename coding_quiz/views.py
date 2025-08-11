@@ -245,6 +245,8 @@ def submit_solution(request):
         
         if challenge.quiz.subject == 'python':
             result = executor.execute_python_code(code, challenge.test_input)
+        elif challenge.quiz.subject == 'sql':
+            result = executor.execute_sql_code(code)
         else:
             result = {'output': '', 'error': 'Language not supported yet', 'success': False}
         

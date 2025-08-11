@@ -3,7 +3,7 @@
 
 {% block title %}{{ challenge.title }} - {{ quiz.title }}{% endblock title %}
 
-{% block extra_css %}
+{% block header %}
 <!-- CodeMirror CSS -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/codemirror.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/theme/monokai.min.css">
@@ -37,7 +37,7 @@
         margin-bottom: 20px;
     }
 </style>
-{% endblock extra_css %}
+{% endblock header %}
 
 {% block content %}
 <div class="container-fluid">
@@ -226,7 +226,8 @@ Click "Run Code" to test your solution or "Submit Solution" when ready.
 </div>
 {% endblock content %}
 
-{% block extra_js %}
+{# IMPORTANT: use the base.html expected block name so scripts load #}
+{% block js %}
 <!-- CodeMirror JS -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/mode/python/python.min.js"></script>
@@ -236,20 +237,72 @@ Click "Run Code" to test your solution or "Submit Solution" when ready.
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    // Initialize CodeMirror
-    const codeEditor = CodeMirror.fromTextArea(document.getElementById('code-editor'), {
-        lineNumbers: true,
-        mode: '{{ quiz.subject }}',
-        theme: 'monokai',
-        autoCloseBrackets: true,
-        matchBrackets: true,
-        indentUnit: 4,
-        tabSize: 4,
-        indentWithTabs: false,
-    });
+    const textarea = document.getElementById('code-editor');
+    let codeEditor = null;
+
+    function mapMode(subject) {
+        if (!subject) return 'python';
+        subject = subject.toLowerCase();
+        if (subject === 'sql') return 'text/x-sql';
+        if (subject.includes('python')) return 'python';
+        return 'python';
+    }
+
+    const subjectRaw = '{{ quiz.subject|default:"python"|escapejs }}';
+    const mode = mapMode(subjectRaw);
+
+    function initEditor() {
+        if (typeof CodeMirror !== 'undefined' && textarea) {
+            try {
+                codeEditor = CodeMirror.fromTextArea(textarea, {
+                    lineNumbers: true,
+                    mode: mode,
+                    theme: 'monokai',
+                    autoCloseBrackets: true,
+                    matchBrackets: true,
+                    indentUnit: 4,
+                    tabSize: 4,
+                    indentWithTabs: false,
+                });
+            } catch (e) {
+                console.error('CodeMirror init error, fallback to plain textarea', e);
+                fallbackEditor();
+            }
+        } else {
+            fallbackEditor();
+        }
+    }
+
+    function fallbackEditor() {
+        if (!textarea) return;
+        textarea.style.display = 'block';
+        textarea.style.width = '100%';
+        textarea.style.height = '400px';
+        textarea.style.fontFamily = 'monospace';
+        textarea.style.fontSize = '14px';
+    }
+
+    initEditor();
+
+    function getCode() {
+        return codeEditor ? codeEditor.getValue() : (textarea ? textarea.value : '');
+    }
+
+    // CSRF helper (fallback if template variable missing)
+    function getCSRFToken() {
+        const direct = '{{ csrf_token }}';
+        if (direct && direct !== 'NOTPROVIDED') return direct;
+        const name = 'csrftoken';
+        const cookies = document.cookie ? document.cookie.split(';') : [];
+        for (let c of cookies) {
+            c = c.trim();
+            if (c.startsWith(name + '=')) return decodeURIComponent(c.substring(name.length + 1));
+        }
+        return '';
+    }
 
     // Timer
-    let timeRemaining = {{ time_remaining|default:0 }};
+    let timeRemaining = parseInt('{{ time_remaining|default:0 }}', 10) || 0;
     const timerElement = document.getElementById('timer');
     
     function updateTimer() {
@@ -277,17 +330,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Run Code
     document.getElementById('run-btn').addEventListener('click', function() {
-        const code = codeEditor.getValue();
+        const code = getCode();
         const outputDiv = document.getElementById('output');
         
         outputDiv.textContent = 'Running code...';
         this.disabled = true;
         
-        fetch("{% url 'coding_quiz:run_code' %}", {
+    fetch("{% url 'coding_quiz:run_code' %}", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': '{{ csrf_token }}',
+        'X-CSRFToken': getCSRFToken(),
             },
             body: JSON.stringify({
                 code: code,
@@ -322,17 +375,17 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         
-        const code = codeEditor.getValue();
+        const code = getCode();
         const outputDiv = document.getElementById('output');
         
         outputDiv.textContent = 'Submitting solution...';
         this.disabled = true;
         
-        fetch("{% url 'coding_quiz:submit_solution' %}", {
+    fetch("{% url 'coding_quiz:submit_solution' %}", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': '{{ csrf_token }}',
+        'X-CSRFToken': getCSRFToken(),
             },
             body: JSON.stringify({
                 code: code,
@@ -369,15 +422,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Auto-save code every 30 seconds
     setInterval(function() {
-        const code = codeEditor.getValue();
-        localStorage.setItem('coding_quiz_{{ challenge.id }}', code);
+        localStorage.setItem('coding_quiz_{{ challenge.id }}', getCode());
     }, 30000);
 
     // Load saved code
     const savedCode = localStorage.getItem('coding_quiz_{{ challenge.id }}');
-    if (savedCode && !codeEditor.getValue().trim()) {
-        codeEditor.setValue(savedCode);
+    if (savedCode) {
+        if (codeEditor) {
+            if (!codeEditor.getValue().trim()) codeEditor.setValue(savedCode);
+        } else if (textarea && !textarea.value.trim()) {
+            textarea.value = savedCode;
+        }
     }
 });
 </script>
-{% endblock extra_js %}
+{% endblock js %}
