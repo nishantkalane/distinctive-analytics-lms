@@ -2,7 +2,10 @@ from django.db import models
 from django.contrib.auth import get_user_model
 from django.utils.text import slugify
 from django.urls import reverse
+from django.core.validators import FileExtensionValidator
+from django.conf import settings
 import uuid
+import os
 
 User = get_user_model()
 
@@ -19,6 +22,13 @@ class CodingQuiz(models.Model):
         ('hard', 'Hard'),
     ]
     
+    SETUP_METHOD_CHOICES = [
+        ('schema_text', 'Schema Text'),
+        ('uploaded_file', 'Uploaded File'),
+        ('both', 'Both (File + Schema)'),
+        ('none', 'None'),
+    ]
+    
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(max_length=200)
     slug = models.SlugField(unique=True, blank=True)
@@ -30,6 +40,24 @@ class CodingQuiz(models.Model):
     created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='created_quizzes')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    
+    # Database setup fields for SQL quizzes
+    database_setup_method = models.CharField(
+        max_length=20, 
+        choices=SETUP_METHOD_CHOICES, 
+        default='none',
+        help_text="How to initialize the database for SQL challenges"
+    )
+    database_schema = models.TextField(
+        blank=True,
+        help_text="SQL commands to set up database schema and sample data (CREATE TABLE, INSERT, etc.)"
+    )
+    database_file = models.FileField(
+        upload_to='quiz_databases/',
+        blank=True,
+        validators=[FileExtensionValidator(allowed_extensions=['sql', 'db', 'sqlite', 'sqlite3'])],
+        help_text="Upload .sql script or .db/.sqlite database file"
+    )
     
     class Meta:
         verbose_name = "Coding Quiz"

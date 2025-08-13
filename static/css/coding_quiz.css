@@ -1,0 +1,148 @@
+/* Coding Quiz Module - Custom Styles */
+
+/* Fix spacing issues */
+.content-wrapper {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Reduce excessive padding for quiz cards */
+.coding-quiz-page .card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.coding-quiz-page .card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+/* Improve card header styling */
+.coding-quiz-page .card-header {
+  background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+  border-bottom: none;
+  padding: 1rem 1.25rem;
+}
+
+.coding-quiz-page .card-header .badge {
+  font-size: 0.7rem;
+  margin-left: 0.5rem;
+}
+
+/* Improve card body spacing */
+.coding-quiz-page .card-body {
+  padding: 1.25rem;
+}
+
+.coding-quiz-page .card-footer {
+  background-color: #f8f9fa;
+  border-top: 1px solid #e9ecef;
+  padding: 0.75rem 1.25rem;
+}
+
+/* Filter card styling */
+.coding-quiz-page .card.filter-card {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+}
+
+/* Breadcrumb improvements */
+.coding-quiz-page .breadcrumb {
+  background: none;
+  padding: 0;
+  margin: 0;
+}
+
+.coding-quiz-page .breadcrumb-item + .breadcrumb-item::before {
+  content: "›";
+  color: #6c757d;
+  font-weight: bold;
+}
+
+/* Button improvements */
+.coding-quiz-page .btn {
+  border-radius: 6px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.coding-quiz-page .btn-primary {
+  background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+  border: none;
+}
+
+.coding-quiz-page .btn-primary:hover {
+  background: linear-gradient(135deg, #0056b3 0%, #004085 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
+}
+
+/* Responsive improvements */
+@media (max-width: 768px) {
+  .content-wrapper {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+
+  .coding-quiz-page .col-md-4 {
+    margin-bottom: 1rem;
+  }
+
+  .coding-quiz-page .d-flex.align-items-end {
+    align-items: start !important;
+  }
+}
+
+/* Empty state styling */
+.coding-quiz-page .empty-state {
+  padding: 3rem 2rem;
+  text-align: center;
+  background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  border-radius: 10px;
+  border: 2px dashed #dee2e6;
+}
+
+.coding-quiz-page .empty-state i {
+  opacity: 0.5;
+  margin-bottom: 1rem;
+}
+
+/* Pagination improvements */
+.coding-quiz-page .pagination {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.coding-quiz-page .page-link {
+  border: none;
+  color: #007bff;
+  padding: 0.75rem 1rem;
+}
+
+.coding-quiz-page .page-item.active .page-link {
+  background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
+  border: none;
+}
+
+/* Icon improvements */
+.coding-quiz-page .fas {
+  background: none;
+  border-radius: 0;
+  width: auto;
+  height: auto;
+  display: inline;
+}
+
+/* Subject and difficulty badges */
+.coding-quiz-page .badge.bg-light {
+  color: #495057 !important;
+  background-color: rgba(255, 255, 255, 0.9) !important;
+}
+
+.coding-quiz-page .badge.bg-warning {
+  color: #212529 !important;
+  background-color: #ffc107 !important;
+}

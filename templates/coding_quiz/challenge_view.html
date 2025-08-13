@@ -7,6 +7,7 @@
 <!-- CodeMirror CSS -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/codemirror.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/theme/monokai.min.css">
+<link rel="stylesheet" type="text/css" href="{% static 'css/coding_quiz.css' %}">
 <style>
     .CodeMirror {
         height: 400px;
@@ -36,11 +37,17 @@
     .progress-bar-container {
         margin-bottom: 20px;
     }
+    /* Challenge page specific fixes */
+    .challenge-content {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
 </style>
 {% endblock header %}
 
 {% block content %}
-<div class="container-fluid">
+<div class="challenge-content coding-quiz-page">
     <div class="row">
         <!-- Challenge Navigation Sidebar -->
         <div class="col-lg-3">
@@ -429,9 +436,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const savedCode = localStorage.getItem('coding_quiz_{{ challenge.id }}');
     if (savedCode) {
         if (codeEditor) {
-            if (!codeEditor.getValue().trim()) codeEditor.setValue(savedCode);
-        } else if (textarea && !textarea.value.trim()) {
-            textarea.value = savedCode;
         }
     }
 });

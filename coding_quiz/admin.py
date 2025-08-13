@@ -11,11 +11,25 @@ class CodingChallengeInline(admin.TabularInline):
 
 @admin.register(CodingQuiz)
 class CodingQuizAdmin(admin.ModelAdmin):
-    list_display = ('title', 'subject', 'difficulty', 'time_limit', 'is_active', 'created_by', 'created_at')
-    list_filter = ('subject', 'difficulty', 'is_active', 'created_at')
+    list_display = ('title', 'subject', 'difficulty', 'time_limit', 'database_setup_method', 'is_active', 'created_by', 'created_at')
+    list_filter = ('subject', 'difficulty', 'database_setup_method', 'is_active', 'created_at')
     search_fields = ('title', 'description', 'created_by__username')
     prepopulated_fields = {'slug': ('title',)}
     inlines = [CodingChallengeInline]
+    
+    fieldsets = (
+        ('Basic Information', {
+            'fields': ('title', 'slug', 'description', 'subject', 'difficulty')
+        }),
+        ('Quiz Settings', {
+            'fields': ('time_limit', 'is_active')
+        }),
+        ('Database Setup (SQL Quizzes Only)', {
+            'fields': ('database_setup_method', 'database_schema', 'database_file'),
+            'description': 'Configure database initialization for SQL challenges. Use schema text for custom setup or upload .sql/.db files.',
+            'classes': ('collapse',)
+        }),
+    )
     
     def save_model(self, request, obj, form, change):
         if not change:  # Only set created_by when creating

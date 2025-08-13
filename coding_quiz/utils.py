@@ -142,9 +142,9 @@ class SafeCodeExecutor:
         
         return False
     
-    def execute_sql_code(self, code: str) -> Dict[str, Any]:
+    def execute_sql_code(self, code: str, quiz=None) -> Dict[str, Any]:
         """
-        Execute SQL code using SQLite in-memory database
+        Execute SQL code using SQLite database with optional quiz context for initialization
         """
         start_time = time.time()
         result = {
@@ -173,6 +173,14 @@ class SafeCodeExecutor:
                     # Connect to SQLite database
                     conn = sqlite3.connect(temp_db_path)
                     cursor = conn.cursor()
+                    
+                    # Initialize database if quiz context is provided
+                    if quiz:
+                        try:
+                            self._initialize_quiz_database(cursor, quiz)
+                        except Exception as e:
+                            result['error'] = f"Database initialization failed: {str(e)}"
+                            return result
                     
                     # Split SQL statements and execute them
                     statements = [stmt.strip() for stmt in code.split(';') if stmt.strip()]
@@ -276,6 +284,58 @@ class SafeCodeExecutor:
         
         result['execution_time'] = time.time() - start_time
         return result
+    
+    def _initialize_quiz_database(self, cursor, quiz):
+        """
+        Initialize database based on quiz configuration
+        """
+        if quiz.subject != 'sql':
+            return  # Only initialize for SQL quizzes
+        
+        setup_method = quiz.database_setup_method
+        
+        if setup_method == 'none':
+            return  # No database setup needed
+        
+        # Handle schema text setup
+        if setup_method in ['schema_text', 'both'] and quiz.database_schema:
+            try:
+                # Execute schema statements
+                schema_statements = [stmt.strip() for stmt in quiz.database_schema.split(';') if stmt.strip()]
+                for statement in schema_statements:
+                    if statement:
+                        cursor.execute(statement)
+            except Exception as e:
+                raise Exception(f"Schema execution failed: {str(e)}")
+        
+        # Handle file upload setup
+        if setup_method in ['uploaded_file', 'both'] and quiz.database_file:
+            try:
+                import shutil
+                from django.conf import settings
+                
+                file_path = quiz.database_file.path
+                file_extension = os.path.splitext(file_path)[1].lower()
+                
+                if file_extension == '.sql':
+                    # Execute SQL script
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        sql_content = f.read()
+                    
+                    sql_statements = [stmt.strip() for stmt in sql_content.split(';') if stmt.strip()]
+                    for statement in sql_statements:
+                        if statement:
+                            cursor.execute(statement)
+                
+                elif file_extension in ['.db', '.sqlite', '.sqlite3']:
+                    # Copy existing database file
+                    cursor.close()
+                    # We need to copy the database file to our temp location
+                    # This is more complex and might need a different approach
+                    raise Exception("Database file upload not yet fully implemented. Please use schema text for now.")
+                
+            except Exception as e:
+                raise Exception(f"File setup failed: {str(e)}")
 
 
 def check_output_match(expected_output: str, actual_output: str, strict: bool = False) -> Tuple[bool, str]:
