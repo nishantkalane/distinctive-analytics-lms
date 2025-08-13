@@ -51,11 +51,51 @@ Please make sure your code adheres to our [style guidelines](#style-guidelines).
 
 Maintaining consistent coding style is important for the project's readability. Follow these guidelines when submitting code:
 
-- Use consistent indentation (spaces).
-- Keep lines under 80 characters for code, and under 120 characters for comments and documentation.
-- Write clear and descriptive variable and function names.
-- Document your code using comments or docstrings.
-- Follow the coding conventions used in the existing codebase.
+### Python Code Style
+
+- Follow [PEP 8](https://www.python.org/dev/peps/pep-0008/) Python style guide
+- Use 4 spaces for indentation (no tabs)
+- Keep lines under 88 characters (Black formatter standard)
+- Use meaningful variable and function names
+- Add docstrings to all functions and classes
+- Use type hints where appropriate
+
+### Django-Specific Guidelines
+
+- Follow Django's coding style conventions
+- Use Django's built-in validators and forms
+- Implement proper error handling and logging
+- Write comprehensive tests for new features
+- Use Django's translation framework for user-facing strings
+
+### Frontend Guidelines
+
+- Use semantic HTML5 elements
+- Follow Bootstrap conventions for CSS classes
+- Write clean, readable JavaScript
+- Ensure accessibility compliance (ARIA labels, etc.)
+- Test on multiple browsers and screen sizes
+
+### Git Commit Messages
+
+- Use the present tense ("Add feature" not "Added feature")
+- Use the imperative mood ("Move cursor to..." not "Moves cursor to...")
+- Limit the first line to 72 characters or less
+- Reference issues and pull requests liberally after the first line
+
+### Testing Requirements
+
+- Write unit tests for all new functionality
+- Maintain test coverage above 80%
+- Test edge cases and error conditions
+- Update existing tests when modifying functionality
+
+### Documentation
+
+- Update README.md if you change installation or usage procedures
+- Add docstrings to all new functions and classes
+- Update CHANGELOG.md for significant changes
+- Include code examples in documentation when helpful
 
 ## License
 

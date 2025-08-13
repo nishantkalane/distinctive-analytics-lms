@@ -150,3 +150,16 @@ media/result_sheet/*
 # Custom
 dump.rdb
 *.DS_Store
+
+# Development and testing files
+test_executor.py
+test_database_setup.py
+create_demo_quiz.py
+test_coding_quiz.py
+IMPLEMENTATION_COMPLETE.md
+SQL_DATABASE_SETUP_GUIDE.md
+
+# Node modules and IDE files
+node_modules/
+.vscode/
+.idea/
