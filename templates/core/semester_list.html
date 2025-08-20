@@ -13,7 +13,7 @@
 
 {% if request.user.is_superuser %}
 <div class="manage-wrap">
-    <a class="btn btn-primary" href="{% url 'add_semester' %}"><i class="fas fa-plus"></i>{% trans 'Add New Semester' %}</a>
+    <a class="btn btn-primary" href="{% url 'core:add_semester' %}"><i class="fas fa-plus"></i>{% trans 'Add New Semester' %}</a>
 </div>
 {% endif %}
 
@@ -70,7 +70,7 @@
                     <span class="text-danger">
                         {% trans 'No Semester.' %}
                         {% if request.user.is_superuser %}
-                        <a href="{% url 'add_semester' %}">
+                        <a href="{% url 'core:add_semester' %}">
                             <i class="primary" style="font-size: 22px;">
                                 {% trans 'Add Semester Now.' %}
                             </i>
