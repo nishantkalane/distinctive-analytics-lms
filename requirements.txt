@@ -1,1 +1,4 @@
--r requirements/local.txt
+Django>=4.2,<5.0
+python-dotenv
+psycopg2-binary
+# Add other dependencies below as needed

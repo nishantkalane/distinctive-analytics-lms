@@ -145,7 +145,7 @@ class CodingQuizAttempt(models.Model):
         verbose_name = "Quiz Attempt"
         verbose_name_plural = "Quiz Attempts"
         ordering = ['-start_time']
-        unique_together = ['user', 'quiz']
+        # Removed unique_together to allow multiple attempts per user per quiz
     
     def __str__(self):
         return f"{self.user.username} - {self.quiz.title} - {self.percentage:.1f}%"

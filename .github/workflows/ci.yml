@@ -15,7 +15,7 @@ jobs:
         image: postgres:13
         env:
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: test_skylearn
+          POSTGRES_DB: test_distinctiveanalytics
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -50,7 +50,7 @@ jobs:
         run: |
           cp .env.example .env
           echo "SECRET_KEY=test-secret-key-for-ci" >> .env
-          echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/test_skylearn" >> .env
+          echo "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/test_distinctiveanalytics" >> .env
 
       - name: Run migrations
         run: |

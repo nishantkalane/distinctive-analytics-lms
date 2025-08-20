@@ -2,7 +2,7 @@
 
 ## Overview
 
-The SkyLearn coding quiz system now includes a comprehensive database initialization system for SQL challenges. This solves the critical issue where SQL quizzes had empty databases, making them unusable for students.
+The DistinctiveAnalytics coding quiz system now includes a comprehensive database initialization system for SQL challenges. This solves the critical issue where SQL quizzes had empty databases, making them unusable for students.
 
 ## Features
 

@@ -15,16 +15,16 @@ services:
       - db
     environment:
       - DEBUG=False
-      - DATABASE_URL=postgresql://skylearn:skylearn@db:5432/skylearn
+      - DATABASE_URL=postgresql://distinctiveanalytics:distinctiveanalytics@db:5432/distinctiveanalytics
 
   db:
     image: postgres:13
     volumes:
       - postgres_data:/var/lib/postgresql/data/
     environment:
-      - POSTGRES_DB=skylearn
-      - POSTGRES_USER=skylearn
-      - POSTGRES_PASSWORD=skylearn
+      - POSTGRES_DB=distinctiveanalytics
+      - POSTGRES_USER=distinctiveanalytics
+      - POSTGRES_PASSWORD=distinctiveanalytics
 
   nginx:
     image: nginx:alpine

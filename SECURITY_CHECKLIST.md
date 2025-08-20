@@ -1,6 +1,6 @@
 # Pre-Publication Security Checklist
 
-Before publishing SkyLearn to GitHub, ensure all these security measures are in place:
+Before publishing DistinctiveAnalytics to GitHub, ensure all these security measures are in place:
 
 ## ✅ Completed Items
 

@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-We actively support the following versions of SkyLearn:
+We actively support the following versions of DistinctiveAnalytics:
 
 | Version | Supported          |
 | ------- | ------------------ |
@@ -11,7 +11,7 @@ We actively support the following versions of SkyLearn:
 
 ## Reporting a Vulnerability
 
-We take security vulnerabilities seriously. If you discover a security vulnerability in SkyLearn, please follow these steps:
+We take security vulnerabilities seriously. If you discover a security vulnerability in DistinctiveAnalytics, please follow these steps:
 
 ### 1. **Do Not** Create a Public Issue
 
@@ -19,7 +19,7 @@ Please do not report security vulnerabilities through public GitHub issues, disc
 
 ### 2. Report Privately
 
-Send an email to **security@skylearn.dev** (or create a private security advisory) with the following information:
+Send an email to **security@distinctiveanalytics.dev** (or create a private security advisory) with the following information:
 
 - Type of vulnerability
 - Full paths of source file(s) related to the vulnerability
@@ -36,14 +36,14 @@ Send an email to **security@skylearn.dev** (or create a private security advisor
 
 ### 4. Recognition
 
-We appreciate security researchers who help keep SkyLearn secure. With your permission, we will:
+We appreciate security researchers who help keep DistinctiveAnalytics secure. With your permission, we will:
 
 - Credit you in our security advisory
 - Add you to our security researchers hall of fame (if you'd like)
 
 ## Security Best Practices
 
-When deploying SkyLearn in production:
+When deploying DistinctiveAnalytics in production:
 
 1. **Environment Variables**: Always use environment variables for sensitive configuration
 2. **HTTPS**: Use HTTPS in production environments
@@ -55,7 +55,7 @@ When deploying SkyLearn in production:
 
 ## Security Features
 
-SkyLearn includes several built-in security features:
+DistinctiveAnalytics includes several built-in security features:
 
 - **Code Execution Sandboxing**: Isolated execution environment for user code
 - **SQL Injection Protection**: Django ORM provides protection against SQL injection
@@ -64,4 +64,4 @@ SkyLearn includes several built-in security features:
 - **Authentication**: Secure user authentication and session management
 - **Permission System**: Role-based access control
 
-Thank you for helping keep SkyLearn and our users safe!
+Thank you for helping keep DistinctiveAnalytics and our users safe!
