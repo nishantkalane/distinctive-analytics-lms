@@ -1,4 +1,11 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import HttpRequest, HttpResponse
+# ...existing code...
+def privacy_view(request):
+    return render(request, 'privacy.html')
+
+def terms_view(request):
+    return render(request, 'terms.html')
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 

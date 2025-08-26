@@ -20,8 +20,8 @@
 		</div>
 		{% url 'core:home' as hom %} {% url 'core:dashboard' as dash %} {% url 'profile' as prof %}
 		{% url 'lecturer_list' as lec %}
-		{% url 'student_list' as stu %} {% url 'course_allocation_view' as cav %}
-		{% url 'programs' as pro %} {% url 'core:session_list' as sess %} {% url 'core:semester_list' as sem %}
+	{% url 'student_list' as stu %} {% url 'course:course_allocation_view' as cav %}
+	{% url 'course:programs' as pro %} {% url 'core:session_list' as sess %} {% url 'core:semester_list' as sem %}
 		{% url 'add_score' as ascore %} {% url 'grade_results' as vr %} {% url 'ass_results' as ar %}
 		{% url 'course_registration' as cr %} {% url 'edit_profile' as ep %} {% url 'change_password' as cp %}
 		{% url 'quiz_progress' as qpr %} {% url 'quiz_marking' as qce %} {% url 'user_course_list' as ucl %}
@@ -62,7 +62,7 @@
 
 			{% if request.user.is_superuser or request.user.is_lecturer %}
 			<li class="{% if request.path == pro %}active{% endif %}">
-				<a href="{% url 'programs' %}"><i class="fas fa-book-open"></i>{% trans 'Programs & Courses' %}</a>
+				<a href="{% url 'course:programs' %}"><i class="fas fa-book-open"></i>{% trans 'Programs & Courses' %}</a>
 			</li>
 			{% endif %}
 
@@ -83,7 +83,7 @@
 				<a href="{% url 'quiz_progress' %}"><i class="fas fa-record-vinyl"></i>{% trans 'Quiz Progress Rec' %}</a>
 			</li>
 			<li class="{% if request.path == cav %}active{% endif %}">
-				<a href="{% url 'course_allocation_view' %}"><i class="fas fa-tasks"></i>{% trans 'Course Allocation' %}</a>
+				<a href="{% url 'course:course_allocation_view' %}"><i class="fas fa-tasks"></i>{% trans 'Course Allocation' %}</a>
 			</li>
 			<li class="{% if request.path == sess %}active{% endif %}">
 				<a href="{% url 'core:session_list' %}"><i class="fas fa-calendar-week"></i>{% trans 'Manage Session' %}</a>
@@ -142,12 +142,10 @@
 			</form>
 
 			<p class="small m-0">
-				{% trans 'Read our' %} <a href="#"> {% trans 'Privacy' %} </a> {% trans 'and' %} <a href="#"> {% trans 'Terms of use.' %} </a>
+				{% trans 'Read our' %} <a href="{% url 'core:privacy' %}"> {% trans 'Privacy' %} </a> {% trans 'and' %} <a href="{% url 'core:terms' %}"> {% trans 'Terms of use.' %} </a>
 				<br />DistinctiveAnalytics &copy; <script>document.write(new Date().getFullYear());</script>
 				<br />
 			</p>
-			<a href="https://github.com/SkyCascade/DistinctiveAnalytics" class="btn btn-sm btn-dark mx-auto" target="_blank">
-				{% trans '⭐️ Star This Project' %}
 			</a>
 		</div>
 	</footer>

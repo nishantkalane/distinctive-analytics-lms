@@ -223,7 +223,7 @@
                     <a href="{% url 'coding_quiz:quiz_list' %}" class="btn btn-outline-primary btn-lg">
                         <i class="fas fa-list"></i> Back to Quizzes
                     </a>
-                    <a href="{{ quiz.get_absolute_url }}" class="btn btn-outline-secondary btn-lg ms-2">
+                    <a href="{% url 'coding_quiz:start_quiz' quiz.slug %}" class="btn btn-outline-secondary btn-lg ms-2">
                         <i class="fas fa-redo"></i> Retake Quiz
                     </a>
                     <button class="btn btn-success btn-lg ms-2" onclick="window.print()">

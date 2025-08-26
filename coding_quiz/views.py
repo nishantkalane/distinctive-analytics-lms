@@ -131,12 +131,18 @@ def challenge_view(request, quiz_slug, challenge_number):
     quiz = get_object_or_404(CodingQuiz, slug=quiz_slug, is_active=True)
     challenge = get_object_or_404(CodingChallenge, quiz=quiz, question_number=challenge_number)
     
-    # Get or create attempt
-    attempt, created = CodingQuizAttempt.objects.get_or_create(
+    # Get latest active attempt, or create a new one if retaking
+    attempt = CodingQuizAttempt.objects.filter(
         user=request.user,
         quiz=quiz,
-        defaults={'max_possible_score': sum(c.points for c in quiz.challenges.all())}
-    )
+        status='in_progress'
+    ).order_by('-start_time').first()
+    if not attempt:
+        attempt = CodingQuizAttempt.objects.create(
+            user=request.user,
+            quiz=quiz,
+            max_possible_score=sum(c.points for c in quiz.challenges.all())
+        )
     
     # Check if attempt is expired
     if attempt.start_time + timedelta(minutes=quiz.time_limit) < timezone.now():
