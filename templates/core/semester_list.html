@@ -1,14 +1,14 @@
-{% extends 'base.html' %}
+gi{% extends 'base.html' %}
 {% load i18n %}
 {% block title %}{{ title }} | {% trans 'Learning management system' %} {% endblock title %}
 
 {% block content %}
 
 <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
-    <ol class="breadcrumb">
-      <li class="breadcrumb-item"><a href="/">{% trans 'Home' %}</a></li>
-      <li class="breadcrumb-item active" aria-current="page">{% trans 'Semester list' %}</li>
-    </ol>
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'core:home' %}">{% trans 'Home' %}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{% trans 'Semester List' %}</li>
+        </ol>
 </nav>
 
 {% if request.user.is_superuser %}

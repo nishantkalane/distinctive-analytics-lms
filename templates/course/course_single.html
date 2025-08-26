@@ -7,12 +7,8 @@
 
 <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
     <ol class="breadcrumb">
-        <li class="breadcrumb-item"><a href="/">{% trans 'Home' %}</a></li>
-        {% if request.user.is_student %}
-        <li class="breadcrumb-item"><a href="{% url 'user_course_list' %}">{% trans 'My courses' %}</a></li>
-        {% else %}
+        <li class="breadcrumb-item"><a href="{% url 'core:home' %}">{% trans 'Home' %}</a></li>
         <li class="breadcrumb-item"><a href="{% url 'programs' %}">{% trans 'Programs' %}</a></li>
-        {% endif %}
         <li class="breadcrumb-item"><a href="{% url 'program_detail' course.program.id %}">{{ course.program }}</a></li>
         <li class="breadcrumb-item active" aria-current="page">{{ course }}</li>
     </ol>
@@ -79,7 +75,7 @@
                             <th>
                                 <div>
                                     <a class="download-btn" href="{{ video.get_absolute_url }}"
-                                        title="Download to your device">
+                                        title="{% trans 'Download to your device' %}">
                                         <i class="fas fa-play me-1"></i>{% trans 'Play now' %}</a>
                                 </div>
                             </th>
@@ -156,7 +152,7 @@
                             <td>{{ file.updated_date|date }}</td>
                             <th>
                                 <div>
-                                    <a class="download-btn" href="{{ file.file.url }}" title="Download to your device">
+                                    <a class="download-btn" href="{{ file.file.url }}" title="{% trans 'Download to your device' %}">
                                         <i class="fas fa-download me-1"></i>{% trans 'Download' %}</a>
                                 </div>
                             </th>
@@ -220,7 +216,7 @@
                         {% endif %}
                         <h5 class="fw-bold mb-0">{{ lecturer|title }}</h5>
                         <p class="mb-0">{{ lecturer.lecturer.email }}</p>
-                        <p class="text-muted small">Donec sed odio dui. Etiam porta sem malesuada magna mollis euismod.</p>
+                        <p class="text-muted small">{% trans 'Donec sed odio dui. Etiam porta sem malesuada magna mollis euismod.' %}</p>
                         <p>
                             <a class="btn btn-sm btn-secondary" href="#" role="button"><i
                                     class="fab fa-twitter"></i></a>
