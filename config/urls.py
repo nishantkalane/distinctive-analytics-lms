@@ -6,7 +6,7 @@ from django.views import defaults as default_views
 from django.conf.urls.i18n import i18n_patterns
 from django.views.i18n import JavaScriptCatalog
 
-admin.site.site_header = "DistinctiveAnalytics Admin"
+admin.site.site_header = "SkyLearn Admin"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -16,10 +16,6 @@ urlpatterns = [
 urlpatterns += i18n_patterns(
     path("jsi18n/", JavaScriptCatalog.as_view(), name="javascript-catalog"),
     path("", include("core.urls")),
-    path("jet/", include("jet.urls", "jet")),  # Django JET URLS
-    path(
-        "jet/dashboard/", include("jet.dashboard.urls", "jet-dashboard")
-    ),  # Django JET dashboard URLS
     path("accounts/", include("accounts.urls")),
     path("programs/", include(("course.urls", "course"))),
     path("result/", include("result.urls")),

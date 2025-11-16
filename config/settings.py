@@ -36,9 +36,7 @@ AUTH_USER_MODEL = "accounts.User"
 # Application definition
 
 DJANGO_APPS = [
-    "modeltranslation",  # Translation
-    "jet.dashboard",
-    "jet",
+    # "modeltranslation",  # Translation - temporarily disabled
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -49,6 +47,7 @@ DJANGO_APPS = [
 
 # Third party apps
 THIRD_PARTY_APPS = [
+    "rest_framework",
     "crispy_forms",
     "crispy_bootstrap5",
     "django_filters",
@@ -154,7 +153,6 @@ LANGUAGES = (
 
 LOCALE_PATHS = (os.path.join(BASE_DIR, "locale"),)
 
-MODELTRANSLATION_DEFAULT_LANGUAGE = "en"
 LANGUAGE_CODE = "en-us"
 
 TIME_ZONE = "UTC"

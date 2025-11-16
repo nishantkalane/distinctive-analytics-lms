@@ -82,7 +82,7 @@ class User(AbstractUser):
 
     username_validator = ASCIIUsernameValidator()
 
-    objects = CustomUserManager()
+    objects: CustomUserManager = CustomUserManager()
 
     class Meta:
         ordering = ("-date_joined",)

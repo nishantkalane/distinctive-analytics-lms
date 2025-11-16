@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.manager import Manager
 from django.contrib.auth import get_user_model
 from django.utils.text import slugify
 from django.urls import reverse
@@ -10,6 +11,7 @@ import os
 User = get_user_model()
 
 class CodingQuiz(models.Model):
+    challenges: Manager["CodingChallenge"]
     SUBJECT_CHOICES = [
         ('python', 'Python'),
         ('sql', 'SQL'),
@@ -64,13 +66,15 @@ class CodingQuiz(models.Model):
         verbose_name_plural = "Coding Quizzes"
         ordering = ['-created_at']
     
+    challenges: Manager["CodingChallenge"]
+
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = slugify(self.title)
+            self.slug = slugify(str(self.title))
         super().save(*args, **kwargs)
     
     def __str__(self):
-        return f"{self.title} ({self.subject.upper()})"
+        return f"{self.title} ({str(self.subject).upper()})"
     
     def get_absolute_url(self):
         return reverse('coding_quiz:quiz_detail', kwargs={'slug': self.slug})
@@ -155,8 +159,8 @@ class CodingQuizAttempt(models.Model):
             user=self.user,
             challenge__quiz=self.quiz
         )
-        self.total_score = sum(submission.score for submission in submissions)
-        self.max_possible_score = sum(challenge.points for challenge in self.quiz.challenges.all())
+        self.total_score = sum(int(submission.score) for submission in submissions)
+        self.max_possible_score = sum(int(challenge.points) for challenge in self.quiz.challenges.all())
         if self.max_possible_score > 0:
             self.percentage = (self.total_score / self.max_possible_score) * 100
         self.save()
@@ -186,3 +190,26 @@ class CodingQuizReport(models.Model):
     
     def __str__(self):
         return f"Report for {self.attempt.user.username} - {self.attempt.quiz.title} - {self.recipient_type}"
+
+
+class StudentDailyProgress(models.Model):
+    student = models.ForeignKey(
+        'accounts.Student',
+        on_delete=models.CASCADE,
+        related_name='daily_progresses',
+    )
+    date = models.DateField()
+    quizzes_taken = models.PositiveIntegerField(default=0)
+    questions_answered = models.PositiveIntegerField(default=0)
+    correct_answers = models.PositiveIntegerField(default=0)
+    accuracy_percentage = models.FloatField(default=0.0)
+    last_activity_time = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Student Daily Progress"
+        verbose_name_plural = "Student Daily Progress"
+        ordering = ["-date"]
+        unique_together = ("student", "date")
+
+    def __str__(self):
+        return f"{self.student.student.get_full_name} - {self.date}"

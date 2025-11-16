@@ -168,19 +168,24 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="{% static 'js/dashboard.js' %}"></script>
 <script>
-	$('.fa-expand-alt').click(function () {
-		if ($(this).parent('.chart-wrap').parent('.col-md-6').hasClass('expand')) {
-			$('.col-md-6.expand').removeClass('expand');
-		}
-		else {
-			$('.col-md-6.expand')?.removeClass('expand');
-			$(this).parent('.chart-wrap').parent('.col-md-6').addClass('expand');
-		}
-	})
+    $('.fa-expand-alt').click(function () {
+        if ($(this).parent('.chart-wrap').parent('.col-md-6').hasClass('expand')) {
+            $('.col-md-6.expand').removeClass('expand');
+        }
+        else {
+            $('.col-md-6.expand')?.removeClass('expand');
+            $(this).parent('.chart-wrap').parent('.col-md-6').addClass('expand');
+        }
+    })
 </script>
+{{ {
+    "malesCount": males_count|default:0,
+    "femalesCount": females_count|default:0
+}|json_script:"dashboard-metrics" }}
 <script>
-	const malesCount = {{ males_count }}
-const femalesCount = {{ females_count }}
+const dashboardMetrics = JSON.parse(document.getElementById('dashboard-metrics').textContent);
+const malesCount = dashboardMetrics.malesCount;
+const femalesCount = dashboardMetrics.femalesCount;
 
 $(document).ready(function () {
 
