@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% load quiz_extras %}
 
 {% block title %}{{ quiz.title }} - Coding Quiz{% endblock title %}
 
@@ -102,7 +103,7 @@
                             </a>
                         {% elif attempt.status == 'completed' %}
                             <a href="{% url 'coding_quiz:quiz_results' quiz.slug %}" class="btn btn-success btn-lg">
-                                <i class="fas fa-chart-bar"></i> View Results
+                                <i class="fas fa-chart-bar"></i> View Latest Results
                             </a>
                             <a href="{% url 'coding_quiz:start_quiz' quiz.slug %}" class="btn btn-outline-primary btn-lg ms-2">
                                 <i class="fas fa-redo"></i> Retake Quiz
@@ -163,6 +164,77 @@
                         {% endif %}
                     </div>
                 </div>
+
+                <!-- Previous Attempts Section (if any exist) -->
+                {% if user_attempts %}
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h5><i class="fas fa-history text-primary"></i> Previous Attempts</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Attempt #</th>
+                                            <th>Date</th>
+                                            <th>Status</th>
+                                            <th>Score</th>
+                                            <th>Time Taken</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for attempt_item in user_attempts %}
+                                            <tr>
+                                                <td>{{ forloop.counter }}</td>
+                                                <td>{{ attempt_item.created_at|date:"M d, Y H:i" }}</td>
+                                                <td>
+                                                    {% if attempt_item.status == 'completed' %}
+                                                        <span class="badge bg-success">Completed</span>
+                                                    {% elif attempt_item.status == 'in_progress' %}
+                                                        <span class="badge bg-warning">In Progress</span>
+                                                    {% elif attempt_item.status == 'expired' %}
+                                                        <span class="badge bg-danger">Expired</span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary">{{ attempt_item.status|title }}</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if attempt_item.status == 'completed' and attempt_item.percentage is not None %}
+                                                        {{ attempt_item.percentage|floatformat:1 }}%
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if attempt_item.end_time and attempt_item.start_time %}
+                                                        {{ attempt_item.start_time|time_difference:attempt_item.end_time }}
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if attempt_item.status == 'completed' %}
+                                                        <a href="{% url 'coding_quiz:quiz_results' quiz.slug %}?attempt_id={{ attempt_item.id }}" class="btn btn-sm btn-outline-primary">
+                                                            <i class="fas fa-eye"></i> View Results
+                                                        </a>
+                                                    {% elif attempt_item.status == 'in_progress' %}
+                                                        <a href="{% url 'coding_quiz:start_quiz' quiz.slug %}" class="btn btn-sm btn-warning">
+                                                            <i class="fas fa-play"></i> Continue
+                                                        </a>
+                                                    {% else %}
+                                                        <span class="text-muted">No action</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
             </div>
         </div>
     </div>

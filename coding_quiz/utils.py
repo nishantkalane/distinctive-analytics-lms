@@ -6,8 +6,9 @@ import sqlite3
 import tempfile
 import os
 from contextlib import contextmanager
-from typing import Dict, Any, Tuple
+from typing import Dict, Any, Tuple, Optional
 import threading
+from core.security import InputSanitizer
 
 
 class TimeoutException(Exception):
@@ -125,6 +126,101 @@ class SafeCodeExecutor:
         
         return result
     
+    def execute_multiple_test_cases(self, code: str, test_cases: list, language: str = 'python') -> Dict[str, Any]:
+        """
+        Execute code against multiple test cases and return detailed results
+        
+        Args:
+            code: User's code to execute
+            test_cases: List of test case dicts with structure:
+                {
+                    'input': str,
+                    'expected_output': str,
+                    'is_hidden': bool,
+                    'points': int,
+                    'description': str
+                }
+            language: Programming language ('python', 'sql', 'javascript')
+            
+        Returns:
+            Dict with overall results and per-test-case details
+        """
+        overall_result = {
+            'success': True,
+            'total_score': 0,
+            'max_score': 0,
+            'passed_cases': 0,
+            'total_cases': len(test_cases),
+            'test_results': [],
+            'execution_time': 0,
+            'memory_usage': 0,
+            'overall_feedback': ''
+        }
+        
+        start_time = time.time()
+        
+        for i, test_case in enumerate(test_cases):
+            # Handle both old format ('output') and new format ('expected_output')
+            expected_output = test_case.get('expected_output') or test_case.get('output', '')
+            
+            case_result = {
+                'case_number': i + 1,
+                'description': test_case.get('description', f'Test case {i + 1}'),
+                'input': test_case.get('input', '') if not test_case.get('is_hidden', False) else 'Hidden',
+                'expected_output': expected_output if not test_case.get('is_hidden', False) else 'Hidden',
+                'actual_output': '',
+                'passed': False,
+                'points_earned': 0,
+                'max_points': test_case.get('points', 1),
+                'execution_time': 0,
+                'error': '',
+                'is_hidden': test_case.get('is_hidden', False)
+            }
+            
+            # Execute single test case
+            if language == 'python':
+                exec_result = self.execute_python_code(code, test_case.get('input', ''))
+            elif language == 'sql':
+                exec_result = self.execute_sql_code(code, expected_output, test_case)
+            elif language == 'javascript':
+                exec_result = self.execute_javascript_code(code, test_case.get('input', ''))
+            else:
+                exec_result = {'success': False, 'error': f'Language {language} not supported yet', 'output': ''}
+            
+            case_result['execution_time'] = exec_result.get('execution_time', 0)
+            case_result['actual_output'] = exec_result.get('output', '')
+            case_result['error'] = exec_result.get('error', '')
+            
+            # Check if test case passed
+            if exec_result.get('success', False) and not exec_result.get('error'):
+                is_correct, feedback = check_output_match(
+                    expected_output,
+                    exec_result.get('output', '')
+                )
+                case_result['passed'] = is_correct
+                if is_correct:
+                    case_result['points_earned'] = case_result['max_points']
+                    overall_result['passed_cases'] += 1
+            
+            overall_result['test_results'].append(case_result)
+            overall_result['total_score'] += case_result['points_earned']
+            overall_result['max_score'] += case_result['max_points']
+            overall_result['execution_time'] += case_result['execution_time']
+        
+        # Calculate overall success
+        overall_result['success'] = overall_result['passed_cases'] > 0
+        overall_result['execution_time'] = time.time() - start_time
+        
+        # Generate feedback
+        if overall_result['passed_cases'] == overall_result['total_cases']:
+            overall_result['overall_feedback'] = f"🎉 All test cases passed! Perfect solution."
+        elif overall_result['passed_cases'] > 0:
+            overall_result['overall_feedback'] = f"✅ {overall_result['passed_cases']}/{overall_result['total_cases']} test cases passed. Keep improving!"
+        else:
+            overall_result['overall_feedback'] = f"❌ No test cases passed. Review your solution."
+        
+        return overall_result
+    
     def _contains_forbidden_code(self, code: str) -> bool:
         """Check if code contains forbidden operations"""
         code_lower = code.lower()
@@ -142,10 +238,137 @@ class SafeCodeExecutor:
         
         return False
     
-    def execute_sql_code(self, code: str, quiz=None) -> Dict[str, Any]:
+    def execute_javascript_code(self, code: str, test_input: str = "") -> Dict[str, Any]:
         """
-        Execute SQL code using SQLite database with optional quiz context for initialization
+        Execute JavaScript code using Node.js (if available)
+        
+        Args:
+            code: JavaScript code to execute
+            test_input: Input data for the code
+            
+        Returns:
+            Dict with execution results
         """
+        result = {
+            'output': '',
+            'error': '',
+            'execution_time': 0,
+            'success': False
+        }
+        
+        start_time = time.time()
+        
+        try:
+            import subprocess
+            
+            # Check for forbidden operations
+            if self._contains_forbidden_js_code(code):
+                result['error'] = "Code contains forbidden operations"
+                return result
+            
+            # Create temporary JavaScript file
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.js', delete=False) as temp_file:
+                # Add input handling if provided
+                if test_input:
+                    # Simple input handling for JavaScript
+                    js_code = f"""
+const input = `{test_input}`;
+const inputLines = input.trim().split('\\n');
+let inputIndex = 0;
+
+function readline() {{
+    return inputIndex < inputLines.length ? inputLines[inputIndex++] : '';
+}}
+
+{code}
+"""
+                else:
+                    js_code = code
+                
+                temp_file.write(js_code)
+                temp_file_path = temp_file.name
+            
+            # Execute JavaScript using Node.js
+            try:
+                process = subprocess.run(
+                    ['node', temp_file_path],
+                    capture_output=True,
+                    text=True,
+                    timeout=self.timeout
+                )
+                
+                result['output'] = process.stdout
+                if process.stderr:
+                    result['error'] = process.stderr
+                
+                if process.returncode == 0:
+                    result['success'] = True
+                else:
+                    result['error'] = result['error'] or f"Process exited with code {process.returncode}"
+                    
+            except subprocess.TimeoutExpired:
+                result['error'] = f"JavaScript execution timed out after {self.timeout} seconds"
+            except FileNotFoundError:
+                result['error'] = "Node.js not found. Please install Node.js to run JavaScript code."
+            except Exception as e:
+                result['error'] = f"JavaScript execution error: {str(e)}"
+                
+        except Exception as e:
+            result['error'] = f"Setup error: {str(e)}"
+        finally:
+            # Clean up temporary file
+            try:
+                if 'temp_file_path' in locals():
+                    os.unlink(temp_file_path)
+            except:
+                pass
+            result['execution_time'] = time.time() - start_time
+        
+        return result
+    
+    def _contains_forbidden_js_code(self, code: str) -> bool:
+        """Check if JavaScript code contains forbidden operations"""
+        code_lower = code.lower()
+        
+        # Forbidden JavaScript operations
+        forbidden_patterns = [
+            'require(', 'import ', 'eval(', 'function()', 'settimeout', 'setinterval',
+            'process.', 'global.', '__dirname', '__filename', 'module.',
+            'fs.', 'path.', 'os.', 'child_process', 'cluster', 'crypto',
+            'http.', 'https.', 'net.', 'dgram.', 'dns.', 'url.',
+            'querystring.', 'readline.', 'stream.', 'util.', 'vm.',
+            'worker_threads', 'async_hooks', 'buffer.', 'events.',
+            'console.log', 'console.error', 'console.warn'  # Allow only basic console methods
+        ]
+        
+        # Allow console.log but restrict others
+        if 'console.' in code_lower:
+            allowed_console = ['console.log(', 'console.error(', 'console.warn(']
+            has_allowed = any(allowed in code_lower for allowed in allowed_console)
+            has_forbidden = any(forbidden in code_lower for forbidden in ['console.'] if forbidden not in allowed_console)
+            if has_forbidden and not has_allowed:
+                return True
+        
+        for pattern in forbidden_patterns[:-3]:  # Exclude console methods from this check
+            if pattern in code_lower:
+                return True
+        
+        return False
+    
+    def execute_sql_code(self, code: str, expected_output: Optional[str] = None, test_case: Optional[Dict] = None) -> Dict[str, Any]:
+        """
+        Execute SQL code against practice database tables
+        
+        Args:
+            code: SQL code to execute
+            expected_output: Expected result (row count or specific output)
+            test_case: Test case with validation criteria
+            
+        Returns:
+            Dict with execution results
+        """
+        from django.db import connection
+        
         start_time = time.time()
         result = {
             'output': '',
@@ -154,240 +377,145 @@ class SafeCodeExecutor:
             'success': False
         }
         
+        # Security checks
         try:
-            with timeout_handler(self.timeout):
-                # Check for dangerous operations
-                dangerous_keywords = ['drop database', 'drop schema', 'truncate']
-                code_lower = code.lower()
+            code = InputSanitizer.sanitize_code(code, 'sql')
+        except ValueError as e:
+            result['error'] = str(e)
+            result['execution_time'] = time.time() - start_time
+            return result
+            
+        if self._contains_forbidden_code(code):
+            result['error'] = 'Code contains forbidden operations'
+            result['execution_time'] = time.time() - start_time
+            return result
+        
+        try:
+            with connection.cursor() as cursor:
+                # Execute the SQL query
+                cursor.execute(code)
                 
-                for keyword in dangerous_keywords:
-                    if keyword in code_lower:
-                        result['error'] = f"Operation '{keyword}' not allowed for security reasons"
-                        return result
+                # Clean the code to find the actual SQL statement (ignore comments)
+                clean_code = ''
+                for line in code.split('\n'):
+                    line = line.strip()
+                    if line and not line.startswith('--'):
+                        clean_code += line + ' '
                 
-                # Create temporary SQLite database
-                with tempfile.NamedTemporaryFile(suffix='.db', delete=False) as temp_db:
-                    temp_db_path = temp_db.name
+                clean_code = clean_code.strip()
                 
-                try:
-                    # Connect to SQLite database
-                    conn = sqlite3.connect(temp_db_path)
-                    cursor = conn.cursor()
+                # Handle different types of SQL statements
+                if clean_code.upper().startswith('SELECT'):
+                    # For SELECT queries, fetch results and count rows
+                    rows = cursor.fetchall()
+                    row_count = len(rows)
                     
-                    # Initialize database if quiz context is provided
-                    if quiz:
-                        try:
-                            self._initialize_quiz_database(cursor, quiz)
-                        except Exception as e:
-                            result['error'] = f"Database initialization failed: {str(e)}"
-                            return result
-                    
-                    # Split SQL statements and execute them
-                    statements = [stmt.strip() for stmt in code.split(';') if stmt.strip()]
-                    outputs = []
-                    
-                    for statement in statements:
-                        if not statement:
-                            continue
-                            
-                        statement_lower = statement.lower().strip()
-                        
-                        # Handle different types of SQL statements
-                        if statement_lower.startswith('create database'):
-                            # SQLite doesn't support CREATE DATABASE, just acknowledge it
-                            outputs.append(f"Database creation acknowledged (SQLite doesn't require explicit database creation)")
-                            
-                        elif statement_lower.startswith('use '):
-                            # SQLite doesn't support USE database, just acknowledge it
-                            db_name = statement.split()[-1].replace(';', '')
-                            outputs.append(f"Switched to database: {db_name} (SQLite uses single file)")
-                            
-                        elif (statement_lower.startswith('select') or 
-                              statement_lower.startswith('show') or
-                              statement_lower.startswith('describe') or
-                              statement_lower.startswith('desc')):
-                            # Execute SELECT and similar queries
-                            try:
-                                cursor.execute(statement)
-                                rows = cursor.fetchall()
-                                
-                                if rows:
-                                    # Get column names
-                                    columns = [description[0] for description in cursor.description]
-                                    
-                                    # Format output as table
-                                    output_lines = []
-                                    output_lines.append(' | '.join(columns))
-                                    output_lines.append('-' * len(output_lines[0]))
-                                    
-                                    for row in rows:
-                                        output_lines.append(' | '.join(str(cell) for cell in row))
-                                    
-                                    outputs.append('\n'.join(output_lines))
+                    # Check against expected output
+                    if expected_output:
+                        if expected_output.endswith('rows returned'):
+                            # Expected format: "X rows returned"
+                            expected_count = int(expected_output.split()[0])
+                            if row_count == expected_count:
+                                result['success'] = True
+                                result['output'] = f"{row_count} rows returned"
+                            else:
+                                result['success'] = False
+                                result['output'] = f"{row_count} rows returned (expected {expected_count})"
+                        elif expected_output.isdigit():
+                            # Expected exact number (for COUNT queries)
+                            if row_count == 1 and len(rows[0]) == 1:
+                                actual_value = str(rows[0][0])
+                                if actual_value == expected_output:
+                                    result['success'] = True
+                                    result['output'] = actual_value
                                 else:
-                                    outputs.append("Empty result set")
-                                    
-                            except sqlite3.Error as e:
-                                outputs.append(f"Query error: {str(e)}")
-                                
+                                    result['success'] = False
+                                    result['output'] = f"{actual_value} (expected {expected_output})"
+                            else:
+                                result['success'] = False
+                                result['output'] = f"Unexpected result format"
                         else:
-                            # Execute other statements (CREATE TABLE, INSERT, UPDATE, DELETE, etc.)
-                            try:
-                                cursor.execute(statement)
-                                
-                                # Provide appropriate feedback based on statement type
-                                if statement_lower.startswith('insert'):
-                                    outputs.append(f"Inserted {cursor.rowcount} row(s)")
-                                elif statement_lower.startswith('update'):
-                                    outputs.append(f"Updated {cursor.rowcount} row(s)")
-                                elif statement_lower.startswith('delete'):
-                                    outputs.append(f"Deleted {cursor.rowcount} row(s)")
-                                elif statement_lower.startswith('create table'):
-                                    outputs.append("Table created successfully")
-                                elif statement_lower.startswith('drop table'):
-                                    outputs.append("Table dropped successfully")
-                                elif statement_lower.startswith('alter table'):
-                                    outputs.append("Table altered successfully")
-                                elif statement_lower.startswith('create index'):
-                                    outputs.append("Index created successfully")
-                                else:
-                                    outputs.append("Query executed successfully")
-                                        
-                            except sqlite3.Error as e:
-                                outputs.append(f"Error: {str(e)}")
-                    
-                    # Commit changes
-                    conn.commit()
-                    
-                    # Join all outputs
-                    if outputs:
-                        result['output'] = '\n'.join(outputs)
+                            # Default success for valid SELECT queries
+                            result['success'] = True
+                            result['output'] = f"{row_count} rows returned"
                     else:
-                        result['output'] = "No output"
+                        # No specific expectation, just successful execution
+                        result['success'] = True
+                        result['output'] = f"{row_count} rows returned"
                         
+                else:
+                    # For non-SELECT queries (INSERT, UPDATE, DELETE, etc.)
+                    affected_rows = cursor.rowcount
                     result['success'] = True
-                    
-                except sqlite3.Error as e:
-                    result['error'] = f"Database error: {str(e)}"
-                    
-                finally:
-                    # Clean up
-                    if 'conn' in locals():
-                        conn.close()
-                    if os.path.exists(temp_db_path):
-                        os.unlink(temp_db_path)
-                        
-        except TimeoutException:
-            result['error'] = f"SQL execution timed out after {self.timeout} seconds"
+                    result['output'] = f"Query executed successfully. {affected_rows} rows affected."
+                
         except Exception as e:
-            result['error'] = f"Execution error: {str(e)}"
+            result['error'] = str(e)
+            result['output'] = f"❌ SQL Error: {str(e)}"
+            result['success'] = False
         
         result['execution_time'] = time.time() - start_time
         return result
     
     def _initialize_quiz_database(self, cursor, quiz):
-        """
-        Initialize database based on quiz configuration
-        """
-        if quiz.subject != 'sql':
-            return  # Only initialize for SQL quizzes
-        
-        setup_method = quiz.database_setup_method
-        
-        if setup_method == 'none':
-            return  # No database setup needed
-        
-        # Handle schema text setup
-        if setup_method in ['schema_text', 'both'] and quiz.database_schema:
-            try:
-                # Execute schema statements
+        """Initialize database with quiz-specific schema and data"""
+        try:
+            # Execute schema from database_schema field
+            if quiz.database_schema:
                 schema_statements = [stmt.strip() for stmt in quiz.database_schema.split(';') if stmt.strip()]
                 for statement in schema_statements:
                     if statement:
                         cursor.execute(statement)
-            except Exception as e:
-                raise Exception(f"Schema execution failed: {str(e)}")
-        
-        # Handle file upload setup
-        if setup_method in ['uploaded_file', 'both'] and quiz.database_file:
-            try:
-                import shutil
-                from django.conf import settings
-                
+            
+            # Load data from database_file if exists
+            if quiz.database_file:
                 file_path = quiz.database_file.path
-                file_extension = os.path.splitext(file_path)[1].lower()
-                
-                if file_extension == '.sql':
-                    # Execute SQL script
-                    with open(file_path, 'r', encoding='utf-8') as f:
+                if file_path.endswith('.sql'):
+                    with open(file_path, 'r') as f:
                         sql_content = f.read()
+                        sql_statements = [stmt.strip() for stmt in sql_content.split(';') if stmt.strip()]
+                        for statement in sql_statements:
+                            if statement:
+                                cursor.execute(statement)
+                elif file_path.endswith(('.db', '.sqlite', '.sqlite3')):
+                    # For SQLite database files, we would need to copy tables
+                    # This is more complex and might be implemented later
+                    pass
                     
-                    sql_statements = [stmt.strip() for stmt in sql_content.split(';') if stmt.strip()]
-                    for statement in sql_statements:
-                        if statement:
-                            cursor.execute(statement)
-                
-                elif file_extension in ['.db', '.sqlite', '.sqlite3']:
-                    # Copy existing database file
-                    cursor.close()
-                    # We need to copy the database file to our temp location
-                    # This is more complex and might need a different approach
-                    raise Exception("Database file upload not yet fully implemented. Please use schema text for now.")
-                
-            except Exception as e:
-                raise Exception(f"File setup failed: {str(e)}")
+        except Exception as e:
+            raise Exception(f"Failed to initialize database: {str(e)}")
 
 
-def check_output_match(expected_output: str, actual_output: str, strict: bool = False) -> Tuple[bool, str]:
+def check_output_match(expected: str, actual: str) -> Tuple[bool, str]:
     """
-    Check if actual output matches expected output
+    Compare expected output with actual output
     
     Args:
-        expected_output: Expected output string
-        actual_output: Actual output from code execution
-        strict: Whether to do strict comparison (exact match) or flexible
+        expected: Expected output string
+        actual: Actual output string
         
     Returns:
-        Tuple of (is_match, feedback_message)
+        Tuple of (is_correct: bool, feedback: str)
     """
-    if not expected_output and not actual_output:
-        return True, "Both outputs are empty - Match!"
+    if not expected and not actual:
+        return True, "Both outputs are empty - correct!"
     
-    expected_clean = expected_output.strip()
-    actual_clean = actual_output.strip()
+    # Normalize whitespace for comparison
+    expected_clean = expected.strip()
+    actual_clean = actual.strip()
     
-    if strict:
-        is_match = expected_clean == actual_clean
-        if is_match:
-            return True, "Exact match!"
-        else:
-            return False, f"Expected: '{expected_clean}', Got: '{actual_clean}'"
-    else:
-        # Flexible matching - remove extra whitespace, case insensitive for some cases
-        expected_lines = [line.strip() for line in expected_clean.split('\n') if line.strip()]
-        actual_lines = [line.strip() for line in actual_clean.split('\n') if line.strip()]
-        
-        if expected_lines == actual_lines:
-            return True, "Output matches!"
-        else:
-            return False, f"Expected {len(expected_lines)} line(s), got {len(actual_lines)} line(s)"
-
-
-# Example usage and test
-if __name__ == "__main__":
-    executor = SafeCodeExecutor(timeout=3)
+    if expected_clean == actual_clean:
+        return True, "Output matches expected result!"
     
-    # Test safe code
-    test_code = """
-print("Hello, World!")
-for i in range(3):
-    print(f"Number: {i}")
-"""
+    # Try line-by-line comparison for better feedback
+    expected_lines = [line.strip() for line in expected_clean.split('\n')]
+    actual_lines = [line.strip() for line in actual_clean.split('\n')]
     
-    result = executor.execute_python_code(test_code)
-    print("Safe code result:", result)
+    if len(expected_lines) != len(actual_lines):
+        return False, f"Expected {len(expected_lines)} lines, got {len(actual_lines)} lines"
     
-    # Test unsafe code
-    unsafe_code = "import os; os.system('ls')"
-    result = executor.execute_python_code(unsafe_code)
-    print("Unsafe code result:", result)
+    for i, (exp_line, act_line) in enumerate(zip(expected_lines, actual_lines)):
+        if exp_line != act_line:
+            return False, f"Line {i+1} differs:\nExpected: '{exp_line}'\nActual: '{act_line}'"
+    
+    return False, "Output doesn't match expected result"

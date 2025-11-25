@@ -60,26 +60,38 @@ def quiz_detail(request, slug):
     """Display quiz details and start quiz"""
     quiz = get_object_or_404(CodingQuiz, slug=slug, is_active=True)
     
-    # Check if user has an existing attempt
-    try:
-        attempt = CodingQuizAttempt.objects.get(user=request.user, quiz=quiz)
-        if attempt.status == 'completed':
-            # Show results page
-            return redirect('coding_quiz:quiz_results', slug=slug)
-        elif attempt.status == 'expired':
-            messages.warning(request, "Your previous attempt expired. Starting a new attempt.")
-            attempt.delete()
-            attempt = None
-    except CodingQuizAttempt.DoesNotExist:
-        attempt = None
+    # Get user's attempts for this quiz
+    attempts = CodingQuizAttempt.objects.filter(
+        user=request.user, 
+        quiz=quiz
+    ).order_by('-start_time')
+    
+    # Check for active attempt
+    active_attempt = attempts.filter(status='in_progress').first()
+    
+    # Get completed attempts
+    completed_attempts = attempts.filter(status='completed')
+    
+    # Clean up expired attempts
+    expired_attempts = attempts.filter(status='expired')
+    for expired in expired_attempts:
+        expired.delete()
     
     challenges = quiz.challenges.all().order_by('question_number')
+    
+    # Get the current attempt to show in main buttons (most recent active or completed)
+    current_attempt = active_attempt or completed_attempts.first()
     
     context = {
         'quiz': quiz,
         'challenges': challenges,
-        'attempt': attempt,
+        'attempt': current_attempt,  # For main button logic
+        'active_attempt': active_attempt,
+        'completed_attempts': completed_attempts,
+        'user_attempts': attempts,  # All attempts for history table
         'challenge_count': challenges.count(),
+        'has_completed': completed_attempts.exists(),
+        'can_retake': True,  # Allow unlimited retakes
     }
     
     return render(request, 'coding_quiz/quiz_detail.html', context)
@@ -98,14 +110,14 @@ def start_quiz(request, slug):
     ).first()
     
     if existing_attempt:
-        # Continue existing attempt
+        # Continue existing in-progress attempt
         first_challenge = quiz.challenges.first()
         if first_challenge:
             return redirect('coding_quiz:challenge_view', 
                           quiz_slug=slug, 
                           challenge_number=first_challenge.question_number)
     
-    # Create new attempt
+    # Create new attempt (allows multiple attempts now)
     attempt = CodingQuizAttempt.objects.create(
         user=request.user,
         quiz=quiz,
@@ -206,7 +218,7 @@ def run_code(request):
         if challenge.quiz.subject == 'python':
             result = executor.execute_python_code(code, challenge.test_input)
         elif challenge.quiz.subject == 'sql':
-            result = executor.execute_sql_code(code, challenge.quiz)
+            result = executor.execute_sql_code(code)
         else:
             result = {
                 'output': '',
@@ -246,43 +258,83 @@ def submit_solution(request):
         # Get user's quiz attempt
         attempt = get_object_or_404(CodingQuizAttempt, user=request.user, quiz=challenge.quiz)
         
-        # Execute code
+        # Execute code with enhanced testing system
         executor = SafeCodeExecutor(timeout=10)
         
-        if challenge.quiz.subject == 'python':
-            result = executor.execute_python_code(code, challenge.test_input)
-        elif challenge.quiz.subject == 'sql':
-            result = executor.execute_sql_code(code, challenge.quiz)
-        else:
-            result = {'output': '', 'error': 'Language not supported yet', 'success': False}
-        
-        # Check if output matches expected
+        # Initialize variables
         is_correct = False
-        feedback = ""
         score = 0
+        feedback = ""
+        test_results = []
+        passed_test_cases = 0
+        total_test_cases = 1
+        execution_time = 0
+        memory_usage = 0
+        output_data = ""
+        error_message = ""
         
-        if result['success'] and not result['error']:
-            is_correct, feedback = check_output_match(
-                challenge.expected_output, 
-                result['output']
-            )
-            if is_correct:
-                score = challenge.points
+        # Check if challenge has new test_cases format
+        if challenge.test_cases and isinstance(challenge.test_cases, list) and len(challenge.test_cases) > 0:
+            # Use new multiple test cases system
+            language = challenge.quiz.subject.lower()
+            result = executor.execute_multiple_test_cases(code, challenge.test_cases, language)
+            
+            is_correct = result['passed_cases'] == result['total_cases']
+            score = result['total_score']
+            feedback = result['overall_feedback']
+            test_results = result['test_results']
+            passed_test_cases = result['passed_cases']
+            total_test_cases = result['total_cases']
+            execution_time = result.get('execution_time', 0)
+            memory_usage = result.get('memory_usage', 0)
+            output_data = result.get('overall_feedback', '')
+            
         else:
-            feedback = result['error']
+            # Fallback to legacy single test case system
+            if challenge.quiz.subject == 'python':
+                exec_result = executor.execute_python_code(code, challenge.test_input)
+            elif challenge.quiz.subject == 'sql':
+                exec_result = executor.execute_sql_code(code)
+            elif challenge.quiz.subject == 'javascript':
+                exec_result = executor.execute_javascript_code(code, challenge.test_input)
+            else:
+                exec_result = {'output': '', 'error': 'Language not supported yet', 'success': False}
+            
+            # Process legacy results
+            execution_time = exec_result.get('execution_time', 0)
+            output_data = exec_result.get('output', '')
+            error_message = exec_result.get('error', '')
+            
+            if exec_result['success'] and not exec_result['error']:
+                from .utils import check_output_match
+                is_correct, feedback = check_output_match(
+                    challenge.expected_output, 
+                    exec_result['output']
+                )
+                if is_correct:
+                    score = challenge.points
+                    passed_test_cases = 1
+            else:
+                feedback = exec_result['error']
         
-        # Create or update submission
+        # Create or update submission with enhanced data
+        submission_defaults = {
+            'user_code': code,
+            'output': output_data,
+            'error_message': error_message,
+            'is_correct': is_correct,
+            'execution_time': execution_time,
+            'memory_usage': memory_usage,
+            'score': score,
+            'test_results': test_results,
+            'passed_test_cases': passed_test_cases,
+            'total_test_cases': total_test_cases,
+        }
+        
         submission, created = CodingSubmission.objects.update_or_create(
             user=request.user,
             challenge=challenge,
-            defaults={
-                'user_code': code,
-                'output': result['output'],
-                'error_message': result.get('error', ''),
-                'is_correct': is_correct,
-                'execution_time': result.get('execution_time', 0),
-                'score': score,
-            }
+            defaults=submission_defaults
         )
         
         # Update attempt score
@@ -293,7 +345,10 @@ def submit_solution(request):
             'is_correct': is_correct,
             'score': score,
             'feedback': feedback,
-            'output': result['output'],
+            'output': output_data,
+            'test_results': test_results[:3] if test_results else [],  # Show first 3 results
+            'passed_cases': passed_test_cases,
+            'total_cases': total_test_cases,
             'total_score': attempt.total_score,
             'percentage': attempt.percentage,
         })
@@ -326,7 +381,27 @@ def submit_quiz(request, slug):
 def quiz_results(request, slug):
     """Display quiz results and options to share report"""
     quiz = get_object_or_404(CodingQuiz, slug=slug)
-    attempt = get_object_or_404(CodingQuizAttempt, user=request.user, quiz=quiz)
+    
+    # Check if specific attempt is requested
+    attempt_id = request.GET.get('attempt_id')
+    if attempt_id:
+        # Get specific attempt
+        attempt = get_object_or_404(CodingQuizAttempt, 
+                                  id=attempt_id, 
+                                  user=request.user, 
+                                  quiz=quiz, 
+                                  status='completed')
+    else:
+        # Get the latest completed attempt for this user and quiz
+        attempt = CodingQuizAttempt.objects.filter(
+            user=request.user, 
+            quiz=quiz, 
+            status='completed'
+        ).order_by('-start_time').first()
+    
+    if not attempt:
+        messages.error(request, "No completed attempts found for this quiz.")
+        return redirect('coding_quiz:quiz_detail', slug=slug)
     
     # Get all submissions for this attempt
     submissions = CodingSubmission.objects.filter(

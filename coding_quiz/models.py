@@ -14,8 +14,16 @@ class CodingQuiz(models.Model):
     challenges: Manager["CodingChallenge"]
     SUBJECT_CHOICES = [
         ('python', 'Python'),
-        ('sql', 'SQL'),
         ('javascript', 'JavaScript'),
+        ('sql', 'SQL'),
+        ('java', 'Java'),
+        ('cpp', 'C++'),
+        ('c', 'C'),
+        ('csharp', 'C#'),
+        ('go', 'Go'),
+        ('rust', 'Rust'),
+        ('php', 'PHP'),
+        ('ruby', 'Ruby'),
     ]
     
     DIFFICULTY_CHOICES = [
@@ -90,10 +98,34 @@ class CodingChallenge(models.Model):
     title = models.CharField(max_length=200)
     question_text = models.TextField()
     starter_code = models.TextField(blank=True, help_text="Initial code template for students")
-    expected_output = models.TextField(help_text="Expected output for the test case")
-    test_input = models.TextField(blank=True, help_text="Input data for testing")
-    test_cases = models.JSONField(default=list, help_text="Additional test cases")
+    # Legacy fields for backward compatibility
+    expected_output = models.TextField(blank=True, help_text="Legacy: Expected output for main test case")
+    test_input = models.TextField(blank=True, help_text="Legacy: Input data for main test case")
+    
+    # Enhanced test cases system
+    test_cases = models.JSONField(
+        default=list, 
+        help_text="List of test cases with input, expected_output, is_hidden, points, description"
+    )
     points = models.PositiveIntegerField(default=10)
+    
+    # Problem quality enhancements
+    difficulty_rating = models.CharField(
+        max_length=20,
+        choices=[
+            ('beginner', 'Beginner'),
+            ('easy', 'Easy'), 
+            ('medium', 'Medium'),
+            ('hard', 'Hard'),
+            ('expert', 'Expert')
+        ],
+        default='easy'
+    )
+    tags = models.JSONField(default=list, help_text="Problem tags like 'arrays', 'sorting', 'dp'")
+    hints = models.JSONField(default=list, help_text="List of progressive hints")
+    explanation = models.TextField(blank=True, help_text="Editorial explanation of the solution")
+    time_complexity = models.CharField(max_length=50, blank=True, help_text="Expected time complexity like O(n)")
+    space_complexity = models.CharField(max_length=50, blank=True, help_text="Expected space complexity like O(1)")
     created_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
@@ -115,7 +147,17 @@ class CodingSubmission(models.Model):
     error_message = models.TextField(blank=True)
     is_correct = models.BooleanField(default=False)
     execution_time = models.FloatField(null=True, blank=True, help_text="Execution time in seconds")
+    memory_usage = models.FloatField(null=True, blank=True, help_text="Memory usage in MB")
     score = models.PositiveIntegerField(default=0)
+    
+    # Enhanced test case results
+    test_results = models.JSONField(
+        default=list,
+        help_text="Detailed results for each test case: [{passed: bool, output: str, expected: str, time: float, error: str}]"
+    )
+    passed_test_cases = models.PositiveIntegerField(default=0)
+    total_test_cases = models.PositiveIntegerField(default=0)
+    
     submitted_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:
@@ -149,7 +191,7 @@ class CodingQuizAttempt(models.Model):
         verbose_name = "Quiz Attempt"
         verbose_name_plural = "Quiz Attempts"
         ordering = ['-start_time']
-        # Removed unique_together to allow multiple attempts per user per quiz
+        # Removed unique_together to allow retakes - each attempt will be tracked separately
     
     def __str__(self):
         return f"{self.user.username} - {self.quiz.title} - {self.percentage:.1f}%"
@@ -213,3 +255,72 @@ class StudentDailyProgress(models.Model):
 
     def __str__(self):
         return f"{self.student.student.get_full_name} - {self.date}"
+
+
+class SolutionComparison(models.Model):
+    """Store and compare different solutions for the same challenge"""
+    challenge = models.ForeignKey(CodingChallenge, on_delete=models.CASCADE, related_name='solution_comparisons')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='solution_comparisons')
+    original_submission = models.ForeignKey(CodingSubmission, on_delete=models.CASCADE, related_name='comparisons')
+    compared_solutions = models.JSONField(
+        default=list,
+        help_text="List of anonymized solutions to compare with: [{code: str, performance: {}, approach: str}]"
+    )
+    viewed_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        verbose_name = "Solution Comparison"
+        verbose_name_plural = "Solution Comparisons"
+        unique_together = ['user', 'challenge']
+    
+    def __str__(self):
+        return f"{self.user.username} - {self.challenge.title} comparison"
+
+
+class ChallengeDiscussion(models.Model):
+    """Discussion threads for coding challenges"""
+    DISCUSSION_TYPES = [
+        ('question', 'Question'),
+        ('hint', 'Hint Request'),
+        ('solution', 'Solution Discussion'),
+        ('bug', 'Bug Report'),
+        ('optimization', 'Optimization'),
+    ]
+    
+    challenge = models.ForeignKey(CodingChallenge, on_delete=models.CASCADE, related_name='discussions')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='challenge_discussions')
+    discussion_type = models.CharField(max_length=20, choices=DISCUSSION_TYPES, default='question')
+    title = models.CharField(max_length=200)
+    content = models.TextField()
+    code_snippet = models.TextField(blank=True, help_text="Optional code snippet")
+    is_solved = models.BooleanField(default=False)
+    upvotes = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name = "Challenge Discussion"
+        verbose_name_plural = "Challenge Discussions"
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"{self.challenge.title} - {self.title}"
+
+
+class DiscussionReply(models.Model):
+    """Replies to challenge discussions"""
+    discussion = models.ForeignKey(ChallengeDiscussion, on_delete=models.CASCADE, related_name='replies')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='discussion_replies')
+    content = models.TextField()
+    code_snippet = models.TextField(blank=True)
+    is_solution = models.BooleanField(default=False)
+    upvotes = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    class Meta:
+        verbose_name = "Discussion Reply"
+        verbose_name_plural = "Discussion Replies"
+        ordering = ['created_at']
+    
+    def __str__(self):
+        return f"Reply to {self.discussion.title} by {self.user.username}"

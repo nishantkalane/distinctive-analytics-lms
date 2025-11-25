@@ -1,0 +1,8 @@
+
+# Safety System Protection
+Disallow: /safety_system/
+Disallow: /safety_cli.py
+Disallow: /maintenance_mode.py
+Disallow: /*admin_*.py
+Disallow: /*.auth
+Disallow: /*.stealth

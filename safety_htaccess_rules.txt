@@ -1,0 +1,21 @@
+
+# SkyLearn Safety System Protection
+<Files "safety_*">
+    Order Allow,Deny
+    Deny from all
+</Files>
+
+<Files "maintenance_*">
+    Order Allow,Deny
+    Deny from all
+</Files>
+
+<Files "admin_*.py">
+    Order Allow,Deny
+    Deny from all
+</Files>
+
+<DirectoryMatch "safety_system">
+    Order Allow,Deny
+    Deny from all
+</DirectoryMatch>

@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0",
+  "created_at": "2025-11-25T11:11:56.377366",
+  "settings": {
+    "max_failed_attempts": 3,
+    "lockout_duration_minutes": 15,
+    "session_timeout_minutes": 30,
+    "require_reason": true,
+    "log_all_attempts": true,
+    "admin_bypass_enabled": true,
+    "emergency_contact": "admin@skylearn.com"
+  },
+  "security": {
+    "password_min_length": 8,
+    "require_special_chars": true,
+    "password_expiry_days": 90,
+    "max_sessions": 3
+  }
+}

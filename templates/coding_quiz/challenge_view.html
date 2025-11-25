@@ -4,50 +4,102 @@
 {% block title %}{{ challenge.title }} - {{ quiz.title }}{% endblock title %}
 
 {% block header %}
-<!-- CodeMirror CSS -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/codemirror.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/theme/monokai.min.css">
+<!-- Monaco Editor CSS -->
+<link rel="stylesheet" data-name="vs/editor/editor.main" href="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/editor/editor.main.min.css">
 <link rel="stylesheet" type="text/css" href="{% static 'css/coding_quiz.css' %}">
 <style>
-    .CodeMirror {
-        height: 400px;
-        font-size: 14px;
+    #monaco-editor {
+        height: 450px;
         border: 1px solid #ddd;
-        border-radius: 4px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     }
     .output-area {
-        background-color: #1e1e1e;
-        color: #d4d4d4;
-        font-family: 'Courier New', monospace;
-        min-height: 150px;
-        padding: 15px;
-        border-radius: 4px;
+        background-color: var(--output-bg, #1e1e1e);
+        color: var(--output-text, #d4d4d4);
+        font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        min-height: 180px;
+        padding: 20px;
+        border-radius: 8px;
         white-space: pre-wrap;
         overflow-y: auto;
-        max-height: 300px;
+        max-height: 350px;
+        border: 1px solid #444;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
     }
     .timer-display {
-        font-size: 1.2em;
+        font-size: 1.3em;
         font-weight: bold;
+        color: var(--timer-color, #dc3545);
+        text-shadow: 0 1px 2px rgba(0,0,0,0.3);
     }
     .challenge-nav {
         position: sticky;
         top: 20px;
+        z-index: 100;
     }
     .progress-bar-container {
         margin-bottom: 20px;
     }
-    /* Challenge page specific fixes */
     .challenge-content {
-        max-width: 1400px;
+        max-width: 1600px;
         margin: 0 auto;
         padding: 0 1rem;
+    }
+    .theme-toggle {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        background: var(--theme-toggle-bg, #fff);
+        border: 1px solid var(--theme-toggle-border, #ddd);
+        border-radius: 50px;
+        padding: 8px 16px;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+    /* Dark theme variables */
+    [data-theme="dark"] {
+        --output-bg: #1e1e1e;
+        --output-text: #d4d4d4;
+        --timer-color: #ff6b6b;
+        --theme-toggle-bg: #2d2d2d;
+        --theme-toggle-border: #444;
+    }
+    /* Light theme variables */
+    [data-theme="light"] {
+        --output-bg: #f8f9fa;
+        --output-text: #212529;
+        --timer-color: #dc3545;
+        --theme-toggle-bg: #fff;
+        --theme-toggle-border: #ddd;
+    }
+    /* Mobile responsiveness */
+    @media (max-width: 768px) {
+        #monaco-editor {
+            height: 300px;
+        }
+        .challenge-content {
+            padding: 0 0.5rem;
+        }
+        .theme-toggle {
+            position: relative;
+            top: auto;
+            right: auto;
+            margin-bottom: 10px;
+        }
     }
 </style>
 {% endblock header %}
 
 {% block content %}
 <div class="challenge-content coding-quiz-page">
+    <!-- Theme Toggle -->
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+        <i class="fas fa-moon" id="theme-icon"></i>
+        <span id="theme-text">Dark</span>
+    </button>
     <div class="row">
         <!-- Challenge Navigation Sidebar -->
         <div class="col-lg-3">
@@ -169,6 +221,7 @@
                             </div>
                             <div class="card-body">
                                 <textarea id="code-editor" name="code">{% if submission %}{{ submission.user_code }}{% else %}{{ starter_code }}{% endif %}</textarea>
+                                <div id="monaco-editor"></div>
                             </div>
                         </div>
 
@@ -235,65 +288,135 @@ Click "Run Code" to test your solution or "Submit Solution" when ready.
 
 {# IMPORTANT: use the base.html expected block name so scripts load #}
 {% block js %}
-<!-- CodeMirror JS -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/codemirror.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/mode/python/python.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/mode/sql/sql.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/addon/edit/closebrackets.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.0/addon/edit/matchbrackets.min.js"></script>
+<!-- Monaco Editor JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const textarea = document.getElementById('code-editor');
-    let codeEditor = null;
+    let monacoEditor = null;
+    let currentTheme = localStorage.getItem('skylearn-theme') || 'vs-dark';
 
-    function mapMode(subject) {
+    function mapLanguage(subject) {
         if (!subject) return 'python';
         subject = subject.toLowerCase();
-        if (subject === 'sql') return 'text/x-sql';
+        if (subject === 'sql') return 'sql';
         if (subject.includes('python')) return 'python';
+        if (subject.includes('javascript') || subject.includes('js')) return 'javascript';
+        if (subject.includes('java')) return 'java';
+        if (subject.includes('cpp') || subject.includes('c++')) return 'cpp';
         return 'python';
     }
 
     const subjectRaw = '{{ quiz.subject|default:"python"|escapejs }}';
-    const mode = mapMode(subjectRaw);
+    const language = mapLanguage(subjectRaw);
 
-    function initEditor() {
-        if (typeof CodeMirror !== 'undefined' && textarea) {
-            try {
-                codeEditor = CodeMirror.fromTextArea(textarea, {
-                    lineNumbers: true,
-                    mode: mode,
-                    theme: 'monokai',
-                    autoCloseBrackets: true,
-                    matchBrackets: true,
-                    indentUnit: 4,
-                    tabSize: 4,
-                    indentWithTabs: false,
-                });
-            } catch (e) {
-                console.error('CodeMirror init error, fallback to plain textarea', e);
-                fallbackEditor();
+    function initMonacoEditor() {
+        require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' } });
+        
+        require(['vs/editor/editor.main'], function () {
+            // Hide the textarea
+            if (textarea) {
+                textarea.style.display = 'none';
             }
+            
+            // Create Monaco Editor
+            monacoEditor = monaco.editor.create(document.getElementById('monaco-editor'), {
+                value: `{{ starter_code|escapejs }}`,
+                language: language,
+                theme: currentTheme,
+                fontSize: 14,
+                lineHeight: 22,
+                roundedSelection: false,
+                scrollBeyondLastLine: false,
+                readOnly: false,
+                automaticLayout: true,
+                minimap: { enabled: window.innerWidth > 768 },
+                folding: true,
+                lineNumbers: 'on',
+                glyphMargin: true,
+                wordWrap: 'on',
+                contextmenu: true,
+                cursorStyle: 'line',
+                renderLineHighlight: 'line',
+                selectOnLineNumbers: true,
+                bracketMatching: 'always',
+                autoClosingBrackets: 'always',
+                autoClosingQuotes: 'always',
+                autoIndent: 'full',
+                formatOnPaste: true,
+                formatOnType: true,
+                suggestOnTriggerCharacters: true,
+                acceptSuggestionOnEnter: 'on',
+                tabCompletion: 'on',
+                wordBasedSuggestions: true,
+                parameterHints: { enabled: true },
+                quickSuggestions: {
+                    other: true,
+                    comments: true,
+                    strings: true
+                }
+            });
+            
+            // Load saved code
+            const savedCode = localStorage.getItem('coding_quiz_{{ challenge.id }}');
+            if (savedCode) {
+                monacoEditor.setValue(savedCode);
+            }
+            
+            // Auto-resize on window resize
+            window.addEventListener('resize', () => {
+                if (monacoEditor) {
+                    monacoEditor.layout();
+                    // Enable/disable minimap based on screen size
+                    monacoEditor.updateOptions({
+                        minimap: { enabled: window.innerWidth > 768 }
+                    });
+                }
+            });
+        });
+    }
+
+    function getCode() {
+        return monacoEditor ? monacoEditor.getValue() : (textarea ? textarea.value : '');
+    }
+
+    function toggleTheme() {
+        const themeIcon = document.getElementById('theme-icon');
+        const themeText = document.getElementById('theme-text');
+        
+        if (currentTheme === 'vs-dark') {
+            currentTheme = 'vs-light';
+            themeIcon.className = 'fas fa-sun';
+            themeText.textContent = 'Light';
+            document.documentElement.setAttribute('data-theme', 'light');
         } else {
-            fallbackEditor();
+            currentTheme = 'vs-dark';
+            themeIcon.className = 'fas fa-moon';
+            themeText.textContent = 'Dark';
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+        
+        localStorage.setItem('skylearn-theme', currentTheme);
+        
+        if (monacoEditor) {
+            monaco.editor.setTheme(currentTheme);
         }
     }
 
-    function fallbackEditor() {
-        if (!textarea) return;
-        textarea.style.display = 'block';
-        textarea.style.width = '100%';
-        textarea.style.height = '400px';
-        textarea.style.fontFamily = 'monospace';
-        textarea.style.fontSize = '14px';
-    }
+    // Initialize theme on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        const savedTheme = localStorage.getItem('skylearn-theme') || 'vs-dark';
+        if (savedTheme === 'vs-light') {
+            document.getElementById('theme-icon').className = 'fas fa-sun';
+            document.getElementById('theme-text').textContent = 'Light';
+            document.documentElement.setAttribute('data-theme', 'light');
+        } else {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+    });
 
-    initEditor();
-
-    function getCode() {
-        return codeEditor ? codeEditor.getValue() : (textarea ? textarea.value : '');
-    }
+    initMonacoEditor();
 
     // CSRF helper (fallback if template variable missing)
     function getCSRFToken() {
