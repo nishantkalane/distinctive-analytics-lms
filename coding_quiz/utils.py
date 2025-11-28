@@ -104,7 +104,9 @@ class SafeCodeExecutor:
             # Execute code with timeout
             try:
                 with timeout_handler(self.timeout):
-                    exec(code, safe_globals, safe_locals)
+                    # Handle single-line function definitions by converting semicolons to newlines
+                    processed_code = self._preprocess_code(code)
+                    exec(processed_code, safe_globals, safe_locals)
                 result['success'] = True
             except TimeoutException:
                 result['error'] = f"Code execution timed out after {self.timeout} seconds"
@@ -237,6 +239,72 @@ class SafeCodeExecutor:
                 return True
         
         return False
+    
+    def _preprocess_code(self, code: str) -> str:
+        """
+        Preprocess Python code to handle single-line statements properly
+        
+        Args:
+            code: Raw Python code that may contain semicolon-separated statements
+            
+        Returns:
+            Processed code with proper line breaks
+        """
+        # Handle semicolon-separated statements on a single line
+        lines = code.split('\n')
+        processed_lines = []
+        
+        for line in lines:
+            # Skip empty lines and comments
+            stripped_line = line.strip()
+            if not stripped_line or stripped_line.startswith('#'):
+                processed_lines.append(line)
+                continue
+            
+            # Check if line contains semicolons (but not in strings)
+            if ';' in line:
+                # Simple check: split by semicolon and rejoin with newlines
+                # This handles most basic cases like "def func(): return x; print(func())"
+                parts = []
+                current_part = ""
+                in_string = False
+                quote_char = None
+                
+                i = 0
+                while i < len(line):
+                    char = line[i]
+                    
+                    # Handle string literals
+                    if char in ['"', "'"] and (i == 0 or line[i-1] != '\\'):
+                        if not in_string:
+                            in_string = True
+                            quote_char = char
+                        elif char == quote_char:
+                            in_string = False
+                            quote_char = None
+                    
+                    # Handle semicolons outside of strings
+                    elif char == ';' and not in_string:
+                        # Add current part if not empty
+                        if current_part.strip():
+                            parts.append(current_part.strip())
+                        current_part = ""
+                        i += 1
+                        continue
+                    
+                    current_part += char
+                    i += 1
+                
+                # Add remaining part
+                if current_part.strip():
+                    parts.append(current_part.strip())
+                
+                # Add all parts as separate lines
+                processed_lines.extend(parts)
+            else:
+                processed_lines.append(line)
+        
+        return '\n'.join(processed_lines)
     
     def execute_javascript_code(self, code: str, test_input: str = "") -> Dict[str, Any]:
         """

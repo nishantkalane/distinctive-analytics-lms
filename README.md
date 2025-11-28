@@ -12,7 +12,7 @@
 ### ✨ Key Features
 
 - 🏫 **Complete LMS**: User roles, course management, assessments
-- 💻 **9 Coding Quizzes**: Python, SQL, JavaScript challenges  
+- 💻 **9 Coding Quizzes**: Python, SQL, JavaScript challenges
 - 🧩 **39 Code Challenges**: From beginner to advanced levels
 - 🚀 **Monaco Editor**: Professional code editing experience
 - 🔒 **Secure Code Execution**: SafeCodeExecutor for safe code evaluation
@@ -23,6 +23,7 @@
 ## 🚀 Quick Start
 
 ### Prerequisites
+
 - Python 3.11+
 - Django 4.2+
 - SQLite (default) or PostgreSQL/MySQL
@@ -59,18 +60,21 @@ Visit `http://127.0.0.1:8000` to access your LMS!
 ## 📚 User Roles
 
 ### 👨‍💼 **Admin (Superuser)**
+
 - Full system management
 - User account creation
 - Course and quiz management
 - System monitoring and reports
 
 ### 👨‍🏫 **Lecturer**
+
 - Course creation and management
 - Student enrollment
 - Quiz creation and grading
 - Progress monitoring
 
-### 👨‍🎓 **Student**  
+### 👨‍🎓 **Student**
+
 - Course enrollment
 - Quiz participation
 - Progress tracking
@@ -81,18 +85,21 @@ Visit `http://127.0.0.1:8000` to access your LMS!
 ### Available Quizzes:
 
 #### 🐍 Python Quizzes (5 Quizzes, 21 Challenges)
+
 - **Python Programming Fundamentals** (Easy) - 5 challenges
-- **Advanced Python Programming** (Medium) - 3 challenges  
+- **Advanced Python Programming** (Medium) - 3 challenges
 - **Advanced Python Programming Challenges** (Hard) - 4 challenges
 - **Python Data Structures & Algorithms** (Medium) - 5 challenges
 - **Practical Python Programming** (Medium) - 4 challenges
 
 #### 🗃️ SQL Quizzes (3 Quizzes, 14 Challenges)
+
 - **SQL Query Fundamentals** (Easy) - 6 challenges
 - **Advanced SQL Database Queries** (Hard) - 5 challenges
 - **SQL Reporting & Analytics** (Medium) - 3 challenges
 
 #### 🌐 JavaScript Quiz (1 Quiz, 4 Challenges)
+
 - **JavaScript Programming Basics** (Easy) - 4 challenges
 
 ## 🔧 Technical Stack
@@ -107,6 +114,7 @@ Visit `http://127.0.0.1:8000` to access your LMS!
 ## 🌐 Deployment
 
 ### Heroku Deployment
+
 ```bash
 # Install Heroku CLI, then:
 heroku create your-app-name
@@ -118,6 +126,7 @@ heroku run python manage.py collectstatic --noinput
 ```
 
 ### Other Platforms
+
 - **PythonAnywhere**: Upload via Git, configure WSGI
 - **DigitalOcean**: App Platform with GitHub integration
 - **Railway**: One-command deployment with `railway up`
@@ -127,7 +136,7 @@ See [GITHUB_DEPLOYMENT_GUIDE.md](GITHUB_DEPLOYMENT_GUIDE.md) for detailed instru
 ## 🛡️ Security Features
 
 - CSRF protection enabled
-- SQL injection prevention  
+- SQL injection prevention
 - Secure code execution sandboxing
 - User input validation
 - Session security
@@ -136,8 +145,9 @@ See [GITHUB_DEPLOYMENT_GUIDE.md](GITHUB_DEPLOYMENT_GUIDE.md) for detailed instru
 ## 🌍 Internationalization
 
 Supported languages:
+
 - 🇺🇸 English (default)
-- 🇪🇸 Spanish  
+- 🇪🇸 Spanish
 - 🇫🇷 French
 - 🇷🇺 Russian
 
@@ -171,7 +181,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 🙏 Acknowledgments
 
 - Django community for the excellent framework
-- Bootstrap team for the responsive UI framework  
+- Bootstrap team for the responsive UI framework
 - Monaco Editor team for the code editing experience
 - All contributors and testers
 
@@ -179,4 +189,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **🎓 Distinctive Analytics - Empowering Education Through Technology**
 
-*Built with ❤️ for educators and learners worldwide*
+_Built with ❤️ for educators and learners worldwide_

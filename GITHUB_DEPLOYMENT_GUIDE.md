@@ -7,6 +7,7 @@ Your **Distinctive Analytics LMS** is now fully rebranded and ready for deployme
 ## 🔧 Step 1: Prepare Your Local Repository
 
 ### Initialize Git Repository (if not already done)
+
 ```bash
 cd "C:\Users\user\Desktop\SkyLearnmain\SkyLearn-main"
 git init
@@ -14,6 +15,7 @@ git branch -M main
 ```
 
 ### Create .gitignore File
+
 ```bash
 # Create comprehensive .gitignore
 cat > .gitignore << 'EOF'
@@ -77,8 +79,9 @@ EOF
 ## 🌐 Step 2: Create New GitHub Repository
 
 ### Option A: Using GitHub Web Interface
+
 1. Go to [github.com](https://github.com)
-2. Click "New Repository" 
+2. Click "New Repository"
 3. Repository name: `distinctive-analytics-lms`
 4. Description: `Advanced Learning Management System with coding quizzes and comprehensive features`
 5. Set to **Public** (for hosting) or **Private**
@@ -86,6 +89,7 @@ EOF
 7. Click "Create Repository"
 
 ### Option B: Using GitHub CLI (if installed)
+
 ```bash
 gh repo create distinctive-analytics-lms --public --description "Advanced Learning Management System with coding quizzes and comprehensive features"
 ```
@@ -101,7 +105,7 @@ git commit -m "Initial commit: Distinctive Analytics LMS with enhanced features
 
 - Complete rebranding from SkyLearn to Distinctive Analytics
 - 9 comprehensive coding quizzes (Python, SQL, JavaScript)
-- 39 coding challenges with smooth submission system  
+- 39 coding challenges with smooth submission system
 - Advanced code execution engine (SafeCodeExecutor)
 - Monaco editor integration
 - Multi-language support (EN, ES, FR, RU)
@@ -125,6 +129,7 @@ git push -u origin main
 ### 🟦 Option 1: Heroku Deployment
 
 #### Create Required Files:
+
 ```bash
 # Procfile
 echo "web: gunicorn config.wsgi:application --log-file -" > Procfile
@@ -137,6 +142,7 @@ echo "python-3.11.9" > runtime.txt
 ```
 
 #### Deploy to Heroku:
+
 ```bash
 # Install Heroku CLI first
 heroku create distinctive-analytics-lms
@@ -180,6 +186,7 @@ railway up
 ## 🔐 Step 5: Environment Configuration
 
 ### Create Production Environment Variables:
+
 ```env
 DEBUG=False
 SECRET_KEY=your-production-secret-key-generate-new-one
@@ -195,6 +202,7 @@ ALLOWED_HOSTS=yourdomain.com,www.yourdomain.com
 ## 📊 Step 6: Post-Deployment Setup
 
 ### Run Initial Commands:
+
 ```bash
 # Migrate database
 python manage.py migrate
@@ -212,6 +220,7 @@ python create_advanced_quizzes.py
 ## 🎯 Step 7: Domain and SSL
 
 ### Custom Domain Setup:
+
 1. Purchase domain (e.g., `distinctiveanalytics.com`)
 2. Configure DNS settings
 3. Enable SSL certificate
@@ -220,8 +229,9 @@ python create_advanced_quizzes.py
 ## 📱 Step 8: Testing Your Deployment
 
 ### Verify These Features Work:
+
 - ✅ User registration and login
-- ✅ Course creation and management  
+- ✅ Course creation and management
 - ✅ Coding quiz functionality
 - ✅ Code execution (Python, SQL)
 - ✅ File uploads
@@ -230,6 +240,7 @@ python create_advanced_quizzes.py
 - ✅ Mobile responsiveness
 
 ## 🛠️ Your Repository Structure
+
 ```
 distinctive-analytics-lms/
 ├── accounts/              # User management
@@ -252,7 +263,7 @@ distinctive-analytics-lms/
 Your **Distinctive Analytics LMS** includes:
 
 - 🏫 **Complete LMS**: User roles, courses, assessments
-- 💻 **9 Coding Quizzes**: Python, SQL, JavaScript challenges  
+- 💻 **9 Coding Quizzes**: Python, SQL, JavaScript challenges
 - 🧩 **39 Code Challenges**: From beginner to advanced
 - 🚀 **Monaco Editor**: Professional code editing experience
 - 🔒 **Secure Execution**: SafeCodeExecutor for code evaluation
@@ -271,4 +282,4 @@ Your **Distinctive Analytics LMS** includes:
 
 **🎓 Your Distinctive Analytics LMS is ready for the world!**
 
-*Professional Learning Management System with Advanced Coding Challenges*
+_Professional Learning Management System with Advanced Coding Challenges_
