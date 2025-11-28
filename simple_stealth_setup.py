@@ -63,7 +63,7 @@ except ImportError:
     
     # 2. Create web protection
     htaccess_content = '''
-# SkyLearn Safety System Protection
+# Distinctive Analytics Safety System Protection
 <Files "safety_*">
     Order Allow,Deny
     Deny from all
@@ -92,7 +92,7 @@ except ImportError:
     print(f"✅ Web protection rules: {htaccess_file.name}")
     
     # 3. Create access guide
-    access_guide = f'''# SkyLearn Safety System - Quick Access Guide
+    access_guide = f'''# Distinctive Analytics Safety System - Quick Access Guide
 
 ## CONFIDENTIAL - ADMINISTRATORS ONLY
 

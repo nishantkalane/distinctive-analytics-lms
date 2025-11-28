@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SkyLearn LMS Comprehensive Capacity Report
+Distinctive Analytics Comprehensive Capacity Report
 Combines database, system, and application analysis for complete capacity assessment
 """
 
@@ -11,7 +11,7 @@ import time
 def generate_capacity_report():
     """Generate comprehensive capacity report"""
     
-    print("🎓 SKYLEARN LMS CAPACITY ASSESSMENT REPORT")
+    print("🎓 DISTINCTIVE ANALYTICS LMS CAPACITY ASSESSMENT REPORT")
     print("="*60)
     print(f"Generated: {time.strftime('%Y-%m-%d %H:%M:%S')}")
     print("="*60)
@@ -125,7 +125,7 @@ def generate_capacity_report():
     print("="*60)
     
     print("\n🎯 CURRENT STATUS:")
-    print("   • Your SkyLearn LMS is ready for small to medium classes")
+    print("   • Your Distinctive Analytics is ready for small to medium classes")
     print("   • Recommended capacity: 8-15 concurrent users")
     print("   • Database is the primary scaling bottleneck")
     print("   • System resources are adequate for current setup")

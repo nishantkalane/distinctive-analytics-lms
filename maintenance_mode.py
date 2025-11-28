@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SkyLearn LMS Safety Control System
+Distinctive Analytics Safety Control System
 ==================================
 
 This script provides emergency controls to enable/disable the entire LMS system.
@@ -12,7 +12,7 @@ Usage:
     python maintenance_mode.py status    # Check current status
     python maintenance_mode.py emergency # Emergency shutdown (creates lockfile)
 
-Author: SkyLearn Development Team
+Author: Distinctive Analytics Development Team
 Created: November 2025
 """
 
@@ -148,7 +148,7 @@ class LMSSafetyControl:
         status = self.get_status()
         
         print("\n" + "="*50)
-        print("    SKYLEARN LMS SAFETY STATUS")
+        print("    DISTINCTIVE ANALYTICS LMS SAFETY STATUS")
         print("="*50)
         
         if status['enabled']:
@@ -182,7 +182,7 @@ class LMSSafetyControl:
         
 def main():
     if len(sys.argv) < 2:
-        print("SkyLearn LMS Safety Control System")
+        print("Distinctive Analytics Safety Control System")
         print("\nUsage:")
         print("  python maintenance_mode.py enable [reason]    # Enable maintenance mode")
         print("  python maintenance_mode.py disable            # Disable maintenance mode")

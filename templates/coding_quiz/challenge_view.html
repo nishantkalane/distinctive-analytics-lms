@@ -46,35 +46,7 @@
         margin: 0 auto;
         padding: 0 1rem;
     }
-    .theme-toggle {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 1000;
-        background: var(--theme-toggle-bg, #fff);
-        border: 1px solid var(--theme-toggle-border, #ddd);
-        border-radius: 50px;
-        padding: 8px 16px;
-        cursor: pointer;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
-    }
-    /* Dark theme variables */
-    [data-theme="dark"] {
-        --output-bg: #1e1e1e;
-        --output-text: #d4d4d4;
-        --timer-color: #ff6b6b;
-        --theme-toggle-bg: #2d2d2d;
-        --theme-toggle-border: #444;
-    }
-    /* Light theme variables */
-    [data-theme="light"] {
-        --output-bg: #f8f9fa;
-        --output-text: #212529;
-        --timer-color: #dc3545;
-        --theme-toggle-bg: #fff;
-        --theme-toggle-border: #ddd;
-    }
+
     /* Mobile responsiveness */
     @media (max-width: 768px) {
         #monaco-editor {
@@ -83,23 +55,13 @@
         .challenge-content {
             padding: 0 0.5rem;
         }
-        .theme-toggle {
-            position: relative;
-            top: auto;
-            right: auto;
-            margin-bottom: 10px;
-        }
+
     }
 </style>
 {% endblock header %}
 
 {% block content %}
 <div class="challenge-content coding-quiz-page">
-    <!-- Theme Toggle -->
-    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
-        <i class="fas fa-moon" id="theme-icon"></i>
-        <span id="theme-text">Dark</span>
-    </button>
     <div class="row">
         <!-- Challenge Navigation Sidebar -->
         <div class="col-lg-3">
@@ -295,7 +257,7 @@ Click "Run Code" to test your solution or "Submit Solution" when ready.
 document.addEventListener('DOMContentLoaded', function() {
     const textarea = document.getElementById('code-editor');
     let monacoEditor = null;
-    let currentTheme = localStorage.getItem('skylearn-theme') || 'vs-dark';
+    let currentTheme = 'vs'; // Fixed light theme
 
     function mapLanguage(subject) {
         if (!subject) return 'python';
@@ -324,7 +286,7 @@ document.addEventListener('DOMContentLoaded', function() {
             monacoEditor = monaco.editor.create(document.getElementById('monaco-editor'), {
                 value: `{{ starter_code|escapejs }}`,
                 language: language,
-                theme: currentTheme,
+                theme: 'vs',
                 fontSize: 14,
                 lineHeight: 22,
                 roundedSelection: false,
@@ -381,40 +343,9 @@ document.addEventListener('DOMContentLoaded', function() {
         return monacoEditor ? monacoEditor.getValue() : (textarea ? textarea.value : '');
     }
 
-    function toggleTheme() {
-        const themeIcon = document.getElementById('theme-icon');
-        const themeText = document.getElementById('theme-text');
-        
-        if (currentTheme === 'vs-dark') {
-            currentTheme = 'vs-light';
-            themeIcon.className = 'fas fa-sun';
-            themeText.textContent = 'Light';
-            document.documentElement.setAttribute('data-theme', 'light');
-        } else {
-            currentTheme = 'vs-dark';
-            themeIcon.className = 'fas fa-moon';
-            themeText.textContent = 'Dark';
-            document.documentElement.setAttribute('data-theme', 'dark');
-        }
-        
-        localStorage.setItem('skylearn-theme', currentTheme);
-        
-        if (monacoEditor) {
-            monaco.editor.setTheme(currentTheme);
-        }
-    }
 
-    // Initialize theme on page load
-    document.addEventListener('DOMContentLoaded', function() {
-        const savedTheme = localStorage.getItem('skylearn-theme') || 'vs-dark';
-        if (savedTheme === 'vs-light') {
-            document.getElementById('theme-icon').className = 'fas fa-sun';
-            document.getElementById('theme-text').textContent = 'Light';
-            document.documentElement.setAttribute('data-theme', 'light');
-        } else {
-            document.documentElement.setAttribute('data-theme', 'dark');
-        }
-    });
+
+
 
     initMonacoEditor();
 

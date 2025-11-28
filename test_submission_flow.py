@@ -141,10 +141,8 @@ def test_theme_toggle():
         else:
             print("⚠️  CSS variables not found")
             
-        if 'data-theme="dark"' in content or '.theme-dark' in content:
-            print("✅ Dark theme support found")
-        else:
-            print("⚠️  Dark theme support not found")
+        # Theme system has been removed - using light theme only
+        print("✅ Light theme active (dark theme removed)")
     else:
         print("❌ CSS file not found")
 

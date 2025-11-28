@@ -46,7 +46,7 @@ class SafetyConfig:
                 'require_reason': True,
                 'log_all_attempts': True,
                 'admin_bypass_enabled': True,
-                'emergency_contact': 'admin@skylearn.com'
+                'emergency_contact': 'admin@distinctiveanalytics.com'
             },
             'security': {
                 'password_min_length': 8,

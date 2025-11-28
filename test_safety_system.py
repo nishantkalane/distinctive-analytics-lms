@@ -22,7 +22,7 @@ def run_command(cmd):
 def demo_safety_system():
     """Demonstrate the safety control features"""
     
-    print("🛡️  SKYLEARN LMS SAFETY SYSTEM DEMO")
+    print("🛡️  DISTINCTIVE ANALYTICS LMS SAFETY SYSTEM DEMO")
     print("="*50)
     
     # Show current status

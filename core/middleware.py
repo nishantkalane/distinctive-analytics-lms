@@ -1,5 +1,5 @@
 """
-Maintenance Mode Middleware for SkyLearn LMS
+Maintenance Mode Middleware for Distinctive Analytics
 ===========================================
 
 This middleware checks for maintenance mode and blocks access when enabled.
@@ -12,7 +12,7 @@ Features:
 - Admin bypass capability
 - Logging of access attempts during maintenance
 
-Author: SkyLearn Development Team
+Author: Distinctive Analytics Development Team
 """
 
 import os
@@ -127,7 +127,7 @@ class MaintenanceModeMiddleware(MiddlewareMixin):
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>SkyLearn - Maintenance Mode</title>
+            <title>Distinctive Analytics - Maintenance Mode</title>
             <style>
                 body {{ 
                     font-family: 'Segoe UI', system-ui, sans-serif;
@@ -153,7 +153,7 @@ class MaintenanceModeMiddleware(MiddlewareMixin):
             <div class="container">
                 <div class="icon pulse">🔧</div>
                 <h1>System Maintenance</h1>
-                <p>SkyLearn LMS is temporarily unavailable for maintenance.</p>
+                <p>Distinctive Analytics is temporarily unavailable for maintenance.</p>
                 
                 <div class="info">
                     <p><strong>Reason:</strong> {info.get('reason', 'System maintenance')}</p>
@@ -164,7 +164,7 @@ class MaintenanceModeMiddleware(MiddlewareMixin):
                 <p>We'll be back online shortly. Thank you for your patience!</p>
                 
                 <div class="footer">
-                    <p>🚀 SkyLearn Learning Management System</p>
+                    <p>🚀 Distinctive Analytics Learning Management System</p>
                 </div>
             </div>
         </body>
@@ -179,7 +179,7 @@ class MaintenanceModeMiddleware(MiddlewareMixin):
         <head>
             <meta charset="UTF-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>SkyLearn - Emergency Shutdown</title>
+            <title>Distinctive Analytics - Emergency Shutdown</title>
             <style>
                 body {{ 
                     font-family: 'Segoe UI', system-ui, sans-serif;
@@ -205,7 +205,7 @@ class MaintenanceModeMiddleware(MiddlewareMixin):
             <div class="container">
                 <div class="icon blink">🚨</div>
                 <h1>Emergency Shutdown</h1>
-                <p>SkyLearn LMS has been temporarily shut down due to an emergency situation.</p>
+                <p>Distinctive Analytics has been temporarily shut down due to an emergency situation.</p>
                 
                 <div class="info">
                     <p><strong>Reason:</strong> {info.get('reason', 'Emergency situation')}</p>
@@ -216,8 +216,8 @@ class MaintenanceModeMiddleware(MiddlewareMixin):
                 <p>Please contact the system administrator for more information.</p>
                 
                 <div class="footer">
-                    <p>🚀 SkyLearn Learning Management System</p>
-                    <p>Emergency Contact: admin@skylearn.com</p>
+                    <p>🚀 Distinctive Analytics Learning Management System</p>
+                    <p>Emergency Contact: admin@distinctiveanalytics.com</p>
                 </div>
             </div>
         </body>

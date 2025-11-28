@@ -94,7 +94,6 @@ def test_all_enhancements():
             
             theme_features = {
                 'CSS Variables': ':root' in content and '--primary-color' in content,
-                'Dark Theme': 'data-theme="dark"' in content or '.theme-dark' in content,
                 'Monaco Editor Styles': '.monaco-editor' in content,
                 'Responsive Design': '@media' in content,
                 'Modern Animations': 'transition' in content or 'animation' in content
@@ -122,7 +121,6 @@ def test_all_enhancements():
             
             template_features = {
                 'Monaco Editor': 'monaco-editor' in content,
-                'Theme Toggle': 'theme-toggle' in content or 'toggleTheme' in content,
                 'Enhanced Test Cases': 'test-cases' in content,
                 'Modern JavaScript': 'addEventListener' in content,
                 'Responsive Design': 'mobile' in content.lower() or 'responsive' in content.lower()

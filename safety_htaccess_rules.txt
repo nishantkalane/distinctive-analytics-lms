@@ -1,5 +1,5 @@
 
-# SkyLearn Safety System Protection
+# Distinctive Analytics Safety System Protection
 <Files "safety_*">
     Order Allow,Deny
     Deny from all

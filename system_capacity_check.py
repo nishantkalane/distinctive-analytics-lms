@@ -150,7 +150,7 @@ class SystemCapacityMonitor:
     
     def run_comprehensive_check(self):
         """Run comprehensive system capacity check"""
-        print("🎓 SkyLearn System Capacity Analysis")
+        print("🎓 Distinctive Analytics System Capacity Analysis")
         print("="*50)
         
         # System specifications

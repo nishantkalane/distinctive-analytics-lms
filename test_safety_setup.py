@@ -13,7 +13,7 @@ from pathlib import Path
 def test_safety_system():
     """Test the safety system components"""
     
-    print("🛡️  SkyLearn LMS Safety System - Test & Demo")
+    print("🛡️  Distinctive Analytics Safety System - Test & Demo")
     print("=" * 60)
     
     try:
@@ -113,7 +113,7 @@ def show_usage_guide():
 def main():
     """Main function"""
     
-    print("🛡️  SkyLearn LMS Safety System")
+    print("🛡️  Distinctive Analytics Safety System")
     print("=" * 50)
     print("Advanced security and maintenance control system")
     print()

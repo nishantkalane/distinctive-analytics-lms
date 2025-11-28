@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SkyLearn LMS Safety System CLI
+Distinctive Analytics Safety System CLI
 ==============================
 
 Secure command-line interface for LMS safety operations.
@@ -24,7 +24,7 @@ Security Features:
 - Comprehensive logging
 - Emergency override capabilities
 
-Author: SkyLearn Development Team
+Author: Distinctive Analytics Development Team
 Version: 1.0
 """
 
@@ -90,7 +90,7 @@ class SafetyCLI:
     
     def setup_password(self):
         """Initial password setup"""
-        print("🔐 SkyLearn LMS Safety System - Initial Setup")
+        print("🔐 Distinctive Analytics Safety System - Initial Setup")
         print("=" * 50)
         
         if self.auth.is_configured():
@@ -119,7 +119,7 @@ class SafetyCLI:
     
     def login(self):
         """User authentication"""
-        print("🔐 SkyLearn LMS Safety System - Authentication")
+        print("🔐 Distinctive Analytics Safety System - Authentication")
         print("=" * 50)
         
         if not self.auth.is_configured():
@@ -161,7 +161,7 @@ class SafetyCLI:
     
     def show_status(self):
         """Show system status (no authentication required)"""
-        print("📊 SkyLearn LMS Safety System - Status")
+        print("📊 Distinctive Analytics Safety System - Status")
         print("=" * 50)
         
         status = self.controller.get_system_status()
@@ -276,7 +276,7 @@ class SafetyCLI:
         try:
             info = self.controller.get_dashboard_info(self.session_token)
             
-            print("📊 SkyLearn LMS Safety Dashboard")
+            print("📊 Distinctive Analytics Safety Dashboard")
             print("=" * 50)
             
             # System info
@@ -352,7 +352,7 @@ class SafetyCLI:
     
     def show_help(self):
         """Show help information"""
-        print("🛡️  SkyLearn LMS Safety System")
+        print("🛡️  Distinctive Analytics Safety System")
         print("=" * 50)
         print("Secure command-line interface for LMS safety operations.")
         print()

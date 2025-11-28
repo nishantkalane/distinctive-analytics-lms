@@ -54,7 +54,7 @@ class StealthSecurity:
         
         # Create .htaccess for Apache (if applicable)
         htaccess_content = """
-# SkyLearn Safety System - Access Protection
+# Distinctive Analytics Safety System - Access Protection
 <Files "safety_*">
     Order Allow,Deny
     Deny from all
@@ -93,7 +93,7 @@ RewriteRule ^maintenance_mode\\.py$ - [F,L]
             with open(htaccess_file, 'r') as f:
                 existing_content = f.read()
             
-            if 'SkyLearn Safety System' not in existing_content:
+            if 'Distinctive Analytics Safety System' not in existing_content:
                 with open(htaccess_file, 'a') as f:
                     f.write('\n' + htaccess_content)
         else:

@@ -1,5 +1,5 @@
 /**
- * SkyLearn LMS - Dashboard JavaScript
+ * Distinctive Analytics - Dashboard JavaScript
  * Handles dashboard functionality and interactions
  */
 

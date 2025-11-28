@@ -186,7 +186,7 @@ class QuickCapacityTest:
 
 def main():
     """Run quick capacity test"""
-    print("🎓 SkyLearn LMS Quick Capacity Test")
+    print("🎓 Distinctive Analytics Quick Capacity Test")
     print("="*50)
     
     # Check if server is running

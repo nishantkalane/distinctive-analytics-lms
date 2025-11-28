@@ -93,7 +93,7 @@ def create_web_protection(base_dir):
     """Create web server protection files"""
     
     # Nginx protection
-    nginx_content = '''# SkyLearn Safety System - Nginx Protection
+    nginx_content = '''# Distinctive Analytics Safety System - Nginx Protection
 location ~ ^/(safety_|maintenance_|admin_[a-f0-9]+\\.py) {
     deny all;
     return 404;
@@ -140,7 +140,7 @@ def create_hidden_docs(base_dir):
     admin_code = secrets.token_hex(8)
     emergency_code = secrets.token_hex(8)
     
-    hidden_docs = f'''# SkyLearn Safety System - Hidden Access Guide
+    hidden_docs = f'''# Distinctive Analytics Safety System - Hidden Access Guide
 
 ## 🕵️  CONFIDENTIAL - AUTHORIZED PERSONNEL ONLY
 
@@ -235,7 +235,7 @@ def create_access_guide(base_dir):
     else:
         hidden_cli_name = "admin_[hash].py"
     
-    access_guide = f'''# Quick Access Guide - SkyLearn Safety System
+    access_guide = f'''# Quick Access Guide - Distinctive Analytics Safety System
 
 ## 🚀 For System Administrators
 

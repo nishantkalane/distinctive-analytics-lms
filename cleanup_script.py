@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SkyLearn LMS Cleanup Script
+Distinctive Analytics Cleanup Script
 Removes development and temporary files that are not needed in production
 """
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 def cleanup_development_files():
     """Clean up development and analysis files"""
-    print("Starting SkyLearn LMS cleanup...")
+    print("Starting Distinctive Analytics cleanup...")
     
     # Analysis scripts (safe to remove after development)
     analysis_files = [

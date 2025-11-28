@@ -372,7 +372,7 @@ class LMSLoadTester:
 
 def main():
     """Main function to run capacity tests"""
-    print("🎓 SkyLearn LMS Capacity Testing Tool")
+    print("🎓 Distinctive Analytics Capacity Testing Tool")
     print("="*50)
     
     # Check if server is running

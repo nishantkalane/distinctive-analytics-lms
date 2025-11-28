@@ -1,5 +1,5 @@
 """
-SkyLearn LMS Safety System
+Distinctive Analytics Safety System
 =========================
 
 A comprehensive security and maintenance control system for the LMS.
@@ -11,13 +11,13 @@ Components:
 - Monitoring: System status tracking
 - Logging: Comprehensive audit trail
 
-Author: SkyLearn Development Team
+Author: Distinctive Analytics Development Team
 Version: 1.0
 Created: November 2025
 """
 
 __version__ = "1.0.0"
-__author__ = "SkyLearn Development Team"
+__author__ = "Distinctive Analytics Development Team"
 __description__ = "LMS Safety & Security Control System"
 
 from .auth import SafetyAuth

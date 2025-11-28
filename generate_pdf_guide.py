@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PDF Documentation Generator for SkyLearn Safety System
+PDF Documentation Generator for Distinctive Analytics Safety System
 =====================================================
 
 Generates a comprehensive PDF guide for the safety system.
@@ -19,7 +19,7 @@ def generate_pdf_content():
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>SkyLearn LMS Safety System - User Guide</title>
+    <title>Distinctive Analytics Safety System - User Guide</title>
     <style>
         body {{
             font-family: 'Segoe UI', Arial, sans-serif;
@@ -187,7 +187,7 @@ def generate_pdf_content():
 </head>
 <body>
     <div class="header">
-        <h1>🛡️ SkyLearn LMS Safety System</h1>
+        <h1>🛡️ Distinctive Analytics Safety System</h1>
         <div class="subtitle">Comprehensive User Guide & Reference Manual</div>
         <div style="margin-top: 15px; color: #666;">
             Version 1.0 | Generated: {datetime.now().strftime('%B %d, %Y')}
@@ -217,7 +217,7 @@ def generate_pdf_content():
     <div class="section" id="overview">
         <h2>🛡️ System Overview</h2>
         
-        <p>The SkyLearn LMS Safety System provides enterprise-grade security and maintenance controls for your Learning Management System. This system enables authorized administrators to:</p>
+        <p>The Distinctive Analytics Safety System provides enterprise-grade security and maintenance controls for your Learning Management System. This system enables authorized administrators to:</p>
         
         <div class="feature-list">
             <ul>
@@ -243,7 +243,7 @@ def generate_pdf_content():
         <div class="step">
             <span class="step-number">1</span>
             <strong>Navigate to LMS Directory</strong>
-            <div class="command">cd C:\\Users\\user\\Desktop\\SkyLearnmain\\SkyLearn-main</div>
+            <div class="command">cd C:\\Users\\user\\Desktop\\Distinctive Analyticsmain\\Distinctive Analytics-main</div>
         </div>
 
         <div class="step">
@@ -720,10 +720,10 @@ def generate_pdf_content():
     </div>
 
     <div class="footer">
-        <p><strong>SkyLearn LMS Safety System v1.0</strong></p>
+        <p><strong>Distinctive Analytics Safety System v1.0</strong></p>
         <p>Generated: {datetime.now().strftime('%B %d, %Y at %I:%M %p')}</p>
         <p>🔒 <strong>CONFIDENTIAL:</strong> This document contains sensitive security information.</p>
-        <p>For support: admin@skylearn.com | Emergency Contact: System Administrator</p>
+        <p>For support: admin@distinctiveanalytics.com | Emergency Contact: System Administrator</p>
     </div>
 </body>
 </html>
@@ -734,20 +734,20 @@ def generate_pdf_content():
 def create_pdf_guide():
     """Create the PDF guide"""
     
-    print("📄 Generating SkyLearn Safety System PDF Guide...")
+    print("📄 Generating Distinctive Analytics Safety System PDF Guide...")
     
     # Generate HTML content
     html_content = generate_pdf_content()
     
     # Save HTML file
-    html_file = Path("SkyLearn_Safety_System_Guide.html")
+    html_file = Path("Distinctive Analytics_Safety_System_Guide.html")
     with open(html_file, 'w', encoding='utf-8') as f:
         f.write(html_content)
     
     print(f"✅ HTML guide created: {{html_file}}")
     
     # Try to convert to PDF using available tools
-    pdf_file = "SkyLearn_Safety_System_Guide.pdf"
+    pdf_file = "Distinctive Analytics_Safety_System_Guide.pdf"
     
     try:
         # Try weasyprint first
@@ -776,7 +776,7 @@ def create_pdf_guide():
     print("            pip install weasyprint")
     print("            python generate_pdf_guide.py")
     print()
-    print("   Option 2: Open SkyLearn_Safety_System_Guide.html in browser")
+    print("   Option 2: Open Distinctive Analytics_Safety_System_Guide.html in browser")
     print("            Use 'Print' -> 'Save as PDF'")
     print()
     print("   Option 3: Use online HTML to PDF converter")

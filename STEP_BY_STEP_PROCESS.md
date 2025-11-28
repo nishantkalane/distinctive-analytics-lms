@@ -1,4 +1,4 @@
-# SkyLearn LMS Safety System - Step-by-Step Process
+# Distinctive Analytics Safety System - Step-by-Step Process
 
 ## 🛡️ CONFIDENTIAL ADMINISTRATOR GUIDE
 
@@ -19,7 +19,7 @@
 ### Step 1: Navigate to LMS Directory
 
 ```bash
-cd C:\Users\user\Desktop\SkyLearnmain\SkyLearn-main
+cd C:\Users\user\Desktop\Distinctive Analyticsmain\Distinctive Analytics-main
 ```
 
 ### Step 2: Activate Python Environment
@@ -357,7 +357,7 @@ python admin_f06c61ec3f70.py --admin-access help                  # Show help
 
 ### Emergency Contact
 
-- **Email:** admin@skylearn.com
+- **Email:** admin@distinctiveanalytics.com
 - **System Administrator:** [Your contact information]
 
 ---
